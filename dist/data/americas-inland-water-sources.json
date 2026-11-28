@@ -10,7 +10,10 @@
     null,
     null,
     null,
-    "Professor Doctor Ingenieur W. J. Van Blommestein Meer"
+    "Professor Doctor Ingenieur W. J. Van Blommestein Meer",
+    "Hudson River",
+    "Harlem River",
+    "East River"
   ],
   "nicaraguaShoreline": {
     "source": "Retained Nicaragua HDX COD-AB administrative geometry, matching department and municipality shorelines",
@@ -30,5 +33,18 @@
         "islandHoles": 3
       }
     ]
+  },
+  "nycRivers": {
+    "provider": "U.S. Census Bureau, TIGER/Line 2024 Area Hydrography",
+    "url": "https://www2.census.gov/geo/tiger/TIGER2024/AREAWATER/",
+    "counties": [
+      "34003",
+      "34017",
+      "36005",
+      "36047",
+      "36061",
+      "36081"
+    ],
+    "license": "Public domain"
   }
 }

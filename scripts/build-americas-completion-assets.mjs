@@ -1,3 +1,4 @@
+import {nycRivers,nycWaterSource} from './carve-nyc-rivers.mjs';
 // Integrate the fifteen remaining Americas countries and their shared frontiers.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -110,8 +111,8 @@ const empty=present.filter(f=>{const data=load(root+f);return data.type==='Featu
 fs.writeFileSync('dist/compact-files.mjs','// Generated compact sources and verified empty geometry.\nexport const compactFiles='+JSON.stringify(present)+';\nexport const emptyGeometryFiles='+JSON.stringify(empty)+';\n');
 // Permanent inland water is a paint-only surface below every border.
 const neWater=load('scripts/boundary-sources/nordics/ne-lakes.json.gz'),newCountryMasks=references.map(r=>r.inside),selectedWater=fc(neWater.features.filter(f=>polygons(f.geometry).some(poly=>poly[0].some((p,i)=>i%Math.max(1,Math.floor(poly[0].length/20))===0&&newCountryMasks.some(inside=>inside(p))))).map(f=>({...f,properties:{name:f.properties.name,sourceId:String(f.properties.ne_id)}})));
-const nicaraguaWater=await nicaraguaLakeSurfaces(selectedWater);selectedWater.features=nicaraguaWater.water.features;
-write('americas-inland-water.bin',selectedWater);fs.writeFileSync(root+'americas-inland-water-sources.json',JSON.stringify({source:'Retained Natural Earth v5.1.2 1:10 million lake geometries',url:'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_lakes.geojson',license:'Public domain',policy:'Permanent sea-colored surfaces above land fills and below the original administrative borders. Source island holes remain. Existing reported populations and areas are not changed.',names:selectedWater.features.map(f=>f.properties.name),nicaraguaShoreline:nicaraguaWater.metadata},null,2)+'\n');
+const nicaraguaWater=await nicaraguaLakeSurfaces(selectedWater);selectedWater.features=[...nicaraguaWater.water.features,...nycRivers.features];
+write('americas-inland-water.bin',selectedWater);fs.writeFileSync(root+'americas-inland-water-sources.json',JSON.stringify({source:'Retained Natural Earth v5.1.2 1:10 million lake geometries',url:'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_lakes.geojson',license:'Public domain',policy:'Permanent sea-colored surfaces above land fills and below the original administrative borders. Source island holes remain. Existing reported populations and areas are not changed.',names:selectedWater.features.map(f=>f.properties.name),nycRivers:nycWaterSource,nicaraguaShoreline:nicaraguaWater.metadata},null,2)+'\n');
 prepareRegionColors([...names]);await buildCoverage();
 await import('./build-globe-overview.mjs');await import('./build-border-previews.mjs');
 const finalWorld=load(root+'world-land.bin');

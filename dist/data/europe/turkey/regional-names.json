@@ -18,6 +18,7 @@
     "provinces": 81,
     "districts": 973,
     "cityDots": 82,
+    "settlementDots": 45234,
     "municipalNames": 1136
   },
   "policy": "Displayed names retain Turkish İ/i and I/ı. ASCII spellings remain search aliases. Municipality names are matched by province code and exact folded locality name in the TBB directory; they identify related municipal governments and do not change administrative polygon types or boundaries."

@@ -4,7 +4,7 @@
 // Iceland: Statistics Iceland's population of localities (þéttbýlisstaðir) at 1 January 2026
 // (table MAN030102), placed at the centre of the matching urban nucleus (byggðarkjarni) in the
 // IS 50V place-name areas; Greater Reykjavík is one locality, placed at Reykjavík.
-// Turkey: OpenStreetMap cities and towns, without populations (see turkey()).
+// Türkiye uses its dedicated nationwide gazetteer reconciliation below.
 // Retained extracts live in scripts/statistics-sources/europe; pass --refresh to download again.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -67,30 +67,6 @@ async function iceland(){
  return {records,unplaced,sources:[{id:'hagstofa-man030102',title:localities.title+' (Statistics Iceland)',url:'https://px.hagstofa.is/pxen/pxweb/en/Ibuar/Ibuar__mannfjoldi__2_byggdir__Byggdakjarnar/MAN030102.px',license:'Statistics Iceland open data (attribution)'},{id:'is50v-urban-nuclei',title:nuclei.title+' (Icelandic Institute of Natural History)',url:'https://gis.lmi.is/geoserver/IS_50V/ows',license:'Creative Commons Attribution 4.0'}],selection:`Every locality Statistics Iceland counts (at least 50 residents) whose urban nucleus IS 50V maps; ${unplaced.length} small localities without a mapped outline are left out.`};
 }
 
-// Turkey: the province-centre cities from OpenStreetMap (place=city). A city such as Ankara spans
-// several districts, so it stands apart from them; each district, though, is named after its own
-// central town, so towns are not shown. TÜİK's city populations are not openly downloadable (its
-// tables sit behind a browser check), and OpenStreetMap's tags mix years and areas, so the dots
-// show no population; they appear from zoom 5.4.
-async function turkey(){
- const places=await retain('turkey-places-osm.json',async()=>{
-  const query='[out:json][timeout:300];area["ISO3166-1"="TR"][admin_level=2]->.tr;node(area.tr)["place"~"^(city|town)$"];out;';
-  const url='https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query),data=await request(url);
-  return {url,title:'OpenStreetMap place=city and place=town nodes in Türkiye',retrieved:today,places:data.elements.map(e=>({osm:e.id,place:e.tags.place,name:e.tags.name,en:e.tags['name:en']||null,center:round([e.lon,e.lat])}))};
- });
- const catalogue=readBin('dist/data/europe/turkey/catalogue.bin'),parents=new Map(catalogue.records.map(r=>[r.id,r.parent]));
- const districts=Object.values(catalogue.chunks).flatMap(c=>readBin('dist/data/europe/turkey/'+c.file).regions.features),district=locator(districts);
- const records=[],outside=[];
- for(const p of places.places){
-  const parentId=district(p.center);if(!parentId){outside.push(p.name);continue;}
-  const city=p.place==='city';if(!city)continue;
-  records.push({id:'TR-S-'+p.osm,en:p.en&&p.en!==p.name?p.en:p.name,name:p.name,kind:city?'City (province centre)':'Town',center:p.center,parentId,provinceId:parents.get(parents.get(parentId)),aliases:p.en&&p.en!==p.name?[p.en]:[],minzoom:city?5.4:7.2});
- }
- assert(records.filter(r=>r.kind.startsWith('City')).length>=80,'Every province centre is a city dot');
- const seen=new Set();const unique=records.filter(r=>{const k=r.center.join();if(seen.has(k))return false;seen.add(k);return true;});
- return {records:unique,unplaced:outside,sources:[{id:'osm-places',title:places.title,url:'https://www.openstreetmap.org/copyright',license:'Open Data Commons Open Database License 1.0'}],selection:'Every OpenStreetMap city (province centre) in Türkiye. Towns are left out: each district is named after its own central town. Populations are not shown: TÜİK publishes city populations only in tables that cannot be retained by script.'};
-}
-
 // Chile and Peru: their communes and districts are municipalities named after their own towns, so
 // towns are not shown; the national and regional capitals, which often span several of them
 // (Greater Santiago, Lima, Greater Concepción), are dots of their own, from OpenStreetMap, without
@@ -105,7 +81,7 @@ function capitals(country,idPrefix){
 }
 const chile=()=>capitals('chile','CL-S-'),peru=()=>capitals('peru','PE-S-');
 
-for(const [country,build] of [['iceland',iceland],['turkey',turkey],['chile',chile],['peru',peru]]){
+for(const [country,build] of [['iceland',iceland],['chile',chile],['peru',peru]]){
  const {records,unplaced,sources,selection}=await build();
  fs.writeFileSync(`dist/data/europe/${country}/settlements.json`,JSON.stringify({country,records,sources,selection})+'\n');
  // The settlement layer also reads extra place names and flags; these countries have none yet.
@@ -113,4 +89,4 @@ for(const [country,build] of [['iceland',iceland],['turkey',turkey],['chile',chi
  console.log(country,records.length,'settlements; not placed:',unplaced.slice(0,20).join(', ')||'none',unplaced.length>20?'…':'');
 }
 
-(await import('./prepare-turkey-names.mjs')).prepareTurkeyNames();
+(await import('./prepare-turkey-places.mjs')).prepareTurkeyPlaces();

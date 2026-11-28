@@ -217,8 +217,13 @@ function cancelNavigation(){navigationEpoch++;navigationCleanup?.(false);navigat
 // The latest fit is repeated when the election dock appears or leaves, so the map clears it and then returns to its usual framing.
 let lastNavigation=null;
 window.addEventListener('atlas-map-insets',()=>{if(lastNavigation?.mode===atlasMode&&!quiz.active&&!countrySwitching&&!atlasStarting&&!lastNavigation.options.camera)navigateBounds(lastNavigation.bounds,lastNavigation.options);});
+function countryOverviewBounds(country){
+ const home=registry.countries[country]?.home;
+ return map.getProjection?.()?.type==='globe'&&home?.globeBounds?home.globeBounds:home?.bounds;
+}
 async function navigateBounds(bounds,options={},animate=true){
  if(zoomLock&&!zoomLock.allows({manual:options.manual,initial:atlasStarting,restoring:restoringView})){updateLabels();saveViewSoon();return true;}
+ if(options.overview&&registry.countries[atlasMode]?.home?.globeBounds)bounds=countryOverviewBounds(atlasMode)||bounds;
  if(registry.countries[atlasMode]?.polar&&options.overview&&!options.camera)options={...options,camera:currentAtlas()?.homeCamera()};
  cancelNavigation();lastNavigation={bounds,options,mode:atlasMode};const epoch=navigationEpoch,cameraOptions=navigationOptions(options);
  if(!animate||reducedMotion.matches||atlasStarting||restoringView){await motionRenderer.end();const target=options.camera||window.AtlasCameraFit.cameraForBounds(map,bounds,cameraOptions);if(target)map.jumpTo(target);unlockCamera();return !!target;}
@@ -380,7 +385,7 @@ function syncPortals(open){
  }
  modernContext?.schedule();
 }
-async function flyCountry(bounds){const target=map.cameraForBounds(bounds,{padding:45,maxZoom:6});if(!target)return false;await new Promise(resolve=>{map.once('moveend',resolve);map.flyTo({...target,duration:2800,curve:1.65,minZoom:.65,retainPadding:false,essential:false,easing:t=>t*t*(3-2*t)});});return true;}
+async function flyCountry(bounds,overview=false){const target=overview&&registry.countries[atlasMode]?.home?.globeBounds?window.AtlasCameraFit.cameraForBounds(map,countryOverviewBounds(atlasMode),navigationOptions({overview:true,maxZoom:6})):map.cameraForBounds(bounds,{padding:45,maxZoom:6});if(!target)return false;await new Promise(resolve=>{map.once('moveend',resolve);map.flyTo({...target,duration:2800,curve:1.65,minZoom:.65,retainPadding:false,essential:false,easing:t=>t*t*(3-2*t)});});return true;}
 function atlasFor(country){return atlases[country]||{'southern-africa':southernAfrica,europe}[registry.countries[country]?.adapter]?.portals[country]||null;}
 function currentAtlas(){return atlasFor(atlasMode);}
 const renderPipeline=window.AtlasRenderPipeline=window.AtlasCountryRenderPipeline.createCountryRenderPipeline(map,mapScene,{getCountry:()=>atlasMode,pauseLabels:pauseMapLabels,refreshLabels:renderLabels});
@@ -439,7 +444,7 @@ async function changeAtlas(next,animate=true,flight=false,focus=null){
   syncCountryFills();syncLayers();updateLabels();for(const [country,atlas] of Object.entries(atlases))atlas.context?.(next===country);
   syncPortals(next);syncFrontiers(next);
   const bounds=focus?[focus.bounds.slice(0,2),focus.bounds.slice(2)]:targetAtlas?.bounds||registry.countries[next].home.bounds||homeBounds;
-  const fly=()=>flight&&!registry.countries[next].polar&&!lowMemory&&!zoomLock?.locked&&!reducedMotion.matches?renderPipeline.paintFill().then(painted=>painted&&epoch===countryEpoch?flyCountry(bounds):false):navigateBounds(bounds,{paddingTopLeft:[35,76],paddingBottomRight:[55,55],maxZoom:focus?14:registry.countries[next].home.maxZoom||8,overview:!focus},animate);
+  const fly=()=>flight&&!registry.countries[next].polar&&!lowMemory&&!zoomLock?.locked&&!reducedMotion.matches?renderPipeline.paintFill().then(painted=>painted&&epoch===countryEpoch?flyCountry(bounds,!focus):false):navigateBounds(bounds,{paddingTopLeft:[35,76],paddingBottomRight:[55,55],maxZoom:focus?14:registry.countries[next].home.maxZoom||8,overview:!focus},animate);
   if(next!=='china'){targetAtlas.preload?.()?.catch(()=>{});await fly();if(epoch!==countryEpoch)return false;}
   await countryMemory.ensure(next,async()=>{if(next==='mongolia'&&!provincePopulation)provincePopulation=await json('data/province-population.json');await (next==='china'?loadChina():targetAtlas.warm());await motionRenderer.loadCountry(next);});
   window.AtlasRegionColorController?.setCountry(next);
@@ -930,7 +935,7 @@ function viewParent(){
 $('zoom-in').onclick=()=>zoomBy(1);$('zoom-out').onclick=()=>zoomBy(-1);
 // The map projection is part of the saved account/device settings.
 const globeKey='boundary-atlas-globe-v1';try{if(window.AtlasSettings.getSettings().projection==='globe')$('globe-view').setAttribute('aria-pressed','true');}catch{}
-function syncGlobe(refit=true){const button=$('globe-view'),polar=!!registry.countries[atlasMode]?.polar,type=polar?'globe':window.AtlasSettings.getSettings().projection,changed=map.getProjection?.()?.type!==type;button.disabled=polar;document.getElementById("settings-projection")?.toggleAttribute("disabled",polar);button.setAttribute('aria-pressed',String(type==='globe'));button.title=polar?'Antarctica globe view':'Globe view';if(changed){map.setProjection({type});updateLabels();}syncPhoneCamera();globeFloor();if(changed&&refit&&!atlasStarting&&!countrySwitching&&!quiz.active&&!(atlasMode==='china'?selected:currentAtlas()?.getSelection()))navigateBounds(currentAtlas()?.bounds||homeBounds,{paddingTopLeft:[35,76],paddingBottomRight:[55,55],maxZoom:registry.countries[atlasMode]?.home.maxZoom||8,manual:true},false);}
+function syncGlobe(refit=true){const button=$('globe-view'),polar=!!registry.countries[atlasMode]?.polar,type=polar?'globe':window.AtlasSettings.getSettings().projection,changed=map.getProjection?.()?.type!==type;button.disabled=polar;document.getElementById("settings-projection")?.toggleAttribute("disabled",polar);button.setAttribute('aria-pressed',String(type==='globe'));button.title=polar?'Antarctica globe view':'Globe view';if(changed){map.setProjection({type});updateLabels();}syncPhoneCamera();globeFloor();if(changed&&refit&&!atlasStarting&&!countrySwitching&&!quiz.active&&!(atlasMode==='china'?selected:currentAtlas()?.getSelection()))navigateBounds(currentAtlas()?.bounds||homeBounds,{paddingTopLeft:[35,76],paddingBottomRight:[55,55],maxZoom:registry.countries[atlasMode]?.home.maxZoom||8,manual:true,overview:registry.countries[atlasMode]?.home.globeBounds?true:undefined},false);}
 // The globe's smallest size nearly fills the map (about 95% of its shorter side, calibrated by eye: MapLibre draws it
 // smaller than the 512·2^zoom/π px diameter suggests); the flat map keeps zoom 0.5 on every device.
 function globeFloor(){if(registry.countries[atlasMode]?.freeGlobePan){map.setMinZoom(.5);return;}const globe=map.getProjection?.()?.type==='globe',c=map.getContainer(),padding=window.AtlasSheet?.navigationPadding();map.setMinZoom(globe?(padding?Math.max(-2,Math.min(.5,Math.log2(.9*Math.min(c.clientWidth-padding.left-padding.right,c.clientHeight-padding.top-padding.bottom)*Math.PI/512))):Math.max(.5,Math.log2(1.33*Math.min(c.clientWidth,c.clientHeight)*Math.PI/512))):.5);}

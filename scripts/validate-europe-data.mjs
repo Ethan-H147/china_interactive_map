@@ -167,7 +167,7 @@ for(const [country,p,place] of [['italy',[13.7228,45.5947],'Lazzaretto'],['franc
  assert(regions.reduce((t,[,r])=>t+r.population.value,0)>385000,'Iceland 1 January 2026 total');
  const places=JSON.parse(fs.readFileSync(root+'/iceland/settlements.json')).records;assert(places.length>100&&places.some(p=>p.en==='Greater Reykjavík'&&p.population.value>240000),'Iceland localities');
  const tr=JSON.parse(fs.readFileSync(root+'/turkey/statistics.json')).regions;assert.equal(Object.values(tr).filter(r=>r.level===1).reduce((t,r)=>t+r.population.value,0),85279553,'Turkey 31 December 2022 total');
- const towns=JSON.parse(fs.readFileSync(root+'/turkey/settlements.json')).records;assert(towns.length>=80&&towns.every(t=>t.kind.startsWith('City')),'Turkish cities: the province centres only');}
+ const towns=JSON.parse(fs.readFileSync(root+'/turkey/settlements.json')).records;assert(['City','Town','Village','Hamlet'].every(kind=>towns.some(t=>t.kind.startsWith(kind))),'Turkish settlement classes');}
 // India: its own claims on its map; China's outline everywhere else; the 2011 census.
 assert.equal(Object.values(JSON.parse(fs.readFileSync(root+'/india/statistics.json')).regions).reduce((t,r)=>t+r.population.value,0),1210854977,'India 2011 census total');
 {const states=read('india','first.bin').regions.features,context=read('india','context.bin').features,home={type:'MultiPolygon',coordinates:context.filter(f=>!f.properties.claimedBy).flatMap(f=>polygons(f.geometry))},claims=context.filter(f=>f.properties.claimedBy);

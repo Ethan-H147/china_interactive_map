@@ -18,11 +18,13 @@ export default [[1280,'Addington','Suburb'],[390,'Acton','Locality']].map(([widt
   const matches='map.querySourceFeatures("new-zealand-third").map(f=>f.properties.id)';
   await p.waitFor('map.getLayer("new-zealand-third-fill") && map.queryRenderedFeatures({layers:["new-zealand-third-fill"]}).length',{timeout:10000});
   assert.equal(await p.evaluate('currentAtlas().getSelection()'),'NZ-15');
+  for(const layer of ['lines','selected'])assert.equal(await p.evaluate('map.getLayoutProperty("new-zealand-second-'+layer+'","visibility")'),'none');
   // Southland District and Invercargill City are both visible from the region.
   assert(await p.evaluate(matches+'.includes("NZ-LINZ-2088")'));
   assert(await p.evaluate(matches+'.includes("NZ-LINZ-35")'));
   await p.tap('#mode-prefecture');
   await p.waitFor('!map.getLayer("new-zealand-third-fill")');
+  await p.waitFor('map.getLayoutProperty("new-zealand-second-lines","visibility")==="visible"');
   await p.tap('#mode-third');
   await p.waitFor('map.getLayer("new-zealand-third-fill") && '+matches+'.includes("NZ-LINZ-2088")');
  }
