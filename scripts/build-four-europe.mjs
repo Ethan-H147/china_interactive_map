@@ -19,6 +19,16 @@ for(const country of ['croatia','romania']){const c=additions[country],iso=c.pre
  for(const f of parents.features){const p=f.properties,id=p.NUTS_ID,local=p.NUTS_NAME.replaceAll('ş','ș').replaceAll('ţ','ț'),en=id==='HR050'?'Zagreb':id==='RO321'?'Bucharest':local.replace(/ županija$/,'');units.set(id,{id,code:id,level:1,parent:null,en,local,localLang:c.lang,kind:['HR050','RO321'].includes(id)?'Capital city':'County',aliases:[p.NUTS_NAME],areaYear:2024});}
  const raw=fc(lau.filter(f=>f.properties.CNTR_CODE===iso)),assigned=await parentsFor(raw,parents);assert.equal(raw.features.length,country==='croatia'?556:3181);
  const bottom=fc(raw.features.map((f,i)=>{const p=f.properties,id=p.GISCO_ID,parent=assigned[i].properties.NUTS_ID,local=p.LAU_NAME.replaceAll('ş','ș').replaceAll('ţ','ț');units.set(id,{id,code:id.split('_')[1],level:2,parent,en:local,local,localLang:c.lang,kind:country==='croatia'?'City or municipality':parent==='RO321'?'Bucharest sector':'City, town or commune',areaYear:2024,...(Number.isFinite(p.POP_2024)&&p.POP_2024>=0?{population:{value:p.POP_2024,year:2024,date:'2024-01-01',source:'gisco',periodLabel:'2024 resident population'}}:{})});return {...f,properties:{id}};}));
+ // GISCO uses a spaced hyphen between the Croatian and Italian forms in Istria.
+ // The county statute lists these pairs, including compounds within each language.
+ // https://www.istra-istria.hr/hr/upoznaj-zupaniju/statut-istarske-zupanije-procisceni-tekst/statut-istarske-zupanije/
+ for(const unit of units.values()){
+  if(unit.parent!=='HR036'||!unit.local.includes(' - '))continue;
+  const official=unit.local,[croatian,italian]=official.split(' - ');
+  unit.en=unit.local=croatian;
+  unit.regionalNames=[{lang:'it',language:'Italian',text:italian}];
+  unit.aliases=[italian,official];
+ }
  for(const u of units.values())if(u.level===1){const children=[...units.values()].filter(r=>r.parent===u.id);if(children.every(r=>r.population))u.population={value:children.reduce((s,r)=>s+r.population.value,0),year:2024,date:'2024-01-01',source:'gisco',method:'sum of constituent local areas',periodLabel:'2024 resident population'};}
  prepared.push({country,units,bottom:await command(bottom,'-clean gap-fill-area=0')});
 }

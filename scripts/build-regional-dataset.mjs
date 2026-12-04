@@ -1,3 +1,4 @@
+import {applyEuropeanPlaceNames} from './europe-place-name-forms.mjs';
 import {smoothCubaCoast} from './smooth-cuba-coast.mjs';
 import {applyPopulationExpansion} from './population-expansion.mjs';
 import {repairHidalgoTlaxcala} from './repair-hidalgo-tlaxcala.mjs';
@@ -27,6 +28,7 @@ export async function buildRegionalDataset({country,units,byLevel,sources,covera
  for(const level of [2,3])if(whole[level])for(const r of records.filter(r=>r.level===level-1)){const ids=new Set(records.filter(c=>c.level===level&&(c.parents||[c.parent]).includes(r.id)).map(c=>c.id));if(!ids.size)continue;const regions=fc(whole[level].regions.features.filter(f=>ids.has(f.properties.id))),boundaries=sharedBorders(regions),file=(level===2?'second/':'third/')+r.id+'.bin',data={regions,boundaries};chunks[r.id]={file,count:ids.size,level,bytes:write(file,data),decodedBytes:Buffer.byteLength(JSON.stringify(data))};}
  // Avoid embedding build-only population/area inputs in the public search catalogue.
  for(const r of records){delete r.reportedArea;delete r.population;}
+ if(country==='estonia'||country==='slovenia')applyEuropeanPlaceNames(country,records);
  write('catalogue.bin',{rendering:{fillTolerance:.25},records,chunks,counts,levels:levels||Object.keys(byLevel).map((_,i)=>i?'Local government':'Region or territory')});
  const stats={};for(const r of records){const u=units.get(r.id);stats[country+':'+r.id]={name:r.en,level:r.level,parent:r.parent,area:{value:r.areaKm2,unit:'km²',year:u.areaYear||year,source:'boundaryArea',method:u.reportedArea?'reported':'mapped',label:areaLabel||(u.reportedArea?'Land area':'Mapped land area')},...(u.population?{population:u.population}:{}),...(u.note?{note:u.note}:{}),...(statistics[r.id]||{})};}
  const output={version:1,country,retrieved,sources:{boundaryArea:{title:'Official boundary land area, or area calculated from the retained land geometry',url:'data/europe/'+country+'/sources.json'},...statisticsSources},regions:stats};applyPopulationExpansion(country,output);if(country==='ireland')applyIrishDistrictPopulation(output,records);fs.writeFileSync(dir+'/statistics.json',JSON.stringify(output));

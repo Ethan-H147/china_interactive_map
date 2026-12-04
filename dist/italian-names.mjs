@@ -1,5 +1,6 @@
 // Split retained bilingual names without changing geometry or quiz identities.
 export function italianNameRows(record){
+ if(record.regionalNames?.length)return [['Italian','it',record.local],...record.regionalNames.map(({language,lang,text})=>[language,lang,text])];
  const parts=String(record.local||'').split('/').map(name=>name.trim()).filter(Boolean);
  const rows=[['Italian','it',parts[0]||'']];
  const german=record.id==='IT-R-04'||record.id==='IT-P-21'||record.parent==='IT-P-21';

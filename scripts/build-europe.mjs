@@ -1,3 +1,4 @@
+import {applyEuropeanPlaceNames} from './europe-place-name-forms.mjs';
 import '../dist/countries.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -630,6 +631,7 @@ for(const [country,c] of Object.entries(countries)){
   const file=(level===2?'second/':'third/')+id+'.bin',data=payload(children);
   chunks[id]={file,count:children.features.length,level,bytes:write(country,file,data),decodedBytes:Buffer.byteLength(JSON.stringify(data))};
  }
+ if(country==='italy')applyEuropeanPlaceNames(country,records);
  write(country,'catalogue.bin',{records,chunks,counts,levels});
  const paths=frontierPaths(country,country==='spain'||country==='italy'?sharedWithFrance:country==='united-kingdom'?inGibraltar:reconciled[country]?sharedWithReferences(country):()=>false);
  const length=paths.reduce((s,p)=>s+p.slice(1).reduce((t,q,i)=>t+metres(p[i],q),0),0);

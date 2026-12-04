@@ -1,3 +1,4 @@
+import {applyEuropeanPlaceNames} from './europe-place-name-forms.mjs';
 import {swissToWGS84} from './swiss-projection.mjs';
 import {buildCanadaLocal} from './build-canada-local.mjs';
 import {prepareCanadaMunicipalFacts} from './prepare-canada-municipal-facts.mjs';
@@ -166,6 +167,7 @@ for(const [country,d]of Object.entries(datasets)){
   const ids=new Set(children.features.map(f=>f.properties.id)),data={regions:children,boundaries:fc(whole[level].boundaries.features.filter(f=>f.properties.owners.some(id=>ids.has(id))))},file=(level===2?'second/':'third/')+parent.properties.id+'.bin';
   chunks[parent.properties.id]={file,count:children.features.length,level,bytes:write(file,data),decodedBytes:Buffer.byteLength(JSON.stringify(data))};
  }
+ if(country==='germany')applyEuropeanPlaceNames(country,records);
  write('catalogue.bin',{records,chunks,counts,levels});
  const metrics=new Map();
  function stats(id){if(metrics.has(id))return metrics.get(id);const u=units.get(id);if(u.population){metrics.set(id,u.population);return u.population;}const children=records.filter(r=>r.parent===id);if(!children.length)return null;const parts=children.map(r=>stats(r.id));if(parts.some(p=>!p))return null;const result={...parts[0],value:parts.reduce((s,p)=>s+p.value,0),method:'sum of component administrative units'};metrics.set(id,result);return result;}

@@ -49,6 +49,7 @@ export function createEurope(map,host){
    renderCardNames:(container,record)=>renderRegionalNames(container,atlanticRegionalNames(record),{labelFirst:true,shownNames:[record.en,country==='france'?record.local:'']}),
    nameAliases:record=>atlanticRegionalNames(record).regionalNames.flatMap(name=>[name.text,...(name.aliases||[])])
   });
+  if(['croatia','estonia','germany','slovenia'].includes(country))config.renderCardNames=(container,record)=>renderRegionalNames(container,record,{labelFirst:true});
   if(country==='spain')Object.assign(config,{cardNames:spanishCardNames,renderCardNames:renderSpanishNames,nameAliases:record=>spanishNameRows(record).map(([, ,name])=>name).filter(Boolean)});
   if(country==='denmark')Object.assign(config,{
    renderCardNames:(container,record)=>renderRegionalNames(container,{...record,regionalNames:getPlacePronunciations(country,record.id).filter(entry=>entry.nameSource).map(entry=>({lang:entry.language,language:'Danish',text:entry.text}))},{labelFirst:true})
