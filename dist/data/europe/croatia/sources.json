@@ -24,6 +24,11 @@
       "extraction": "Croatia, Romania and Bosnia and Herzegovina only",
       "sha256": "2c83ffed5c7bc79a1aaf725f586bb21e09ed825e5de8b5e5440fc96ffb1b3378",
       "bytes": 3370768
+    },
+    "localGovernmentStatus": {
+      "title": "Croatian Ministry of Justice, Public Administration and Digital Transformation · Register of counties, cities and municipalities",
+      "url": "https://mpudt.gov.hr/print.aspx?id=24402&url=print",
+      "file": "https://mpudt.gov.hr/UserDocsImages/dokumenti/Adresar%20JLP%28R%29S.XLSX"
     }
   }
 }

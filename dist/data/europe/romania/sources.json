@@ -1,6 +1,6 @@
 {
   "retrieved": "2026-10-23",
-  "coverage": "Forty-one counties and Bucharest; all 3,181 local reference areas in the 2024 GISCO release, including Bucharest’s six sectors. These are local administrative areas, not individual villages. Population is the 1 January 2024 LAU reference; county GDP is from Eurostat regional accounts.",
+  "coverage": "Forty-one counties and Bucharest; all 3,181 local reference areas in the 2024 GISCO release, with Bucharest represented as a single municipality. These are local administrative areas, not individual villages. Population is the 1 January 2024 LAU reference; county GDP is from Eurostat regional accounts.",
   "counts": {
     "1": 42,
     "2": 3181
@@ -28,6 +28,10 @@
     "regionalFlags": {
       "title": "Regional and municipal flags, adoption evidence and artwork credits",
       "url": "data/regional-flag-sources.json"
+    },
+    "localGovernmentStatus": {
+      "title": "National Institute of Statistics · SIRUTA administrative unit register, first half of 2024",
+      "url": "https://data.europa.eu/data/datasets/0b91d96d-1727-4037-af67-6bfc3db52139?locale=en"
     }
   }
 }

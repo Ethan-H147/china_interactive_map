@@ -14,11 +14,24 @@ const statisticsSources={gisco:{title:'Eurostat GISCO · 1 January 2024 LAU resi
 function rows(d){return Object.entries(d.value).map(([k,value])=>{let i=+k;const r={value};for(let n=d.id.length-1;n>=0;n--){const dim=d.id[n],keys=Object.keys(d.dimension[dim].category.index).sort((a,b)=>d.dimension[dim].category.index[a]-d.dimension[dim].category.index[b]);r[dim]=keys[i%d.size[n]];i=Math.floor(i/d.size[n]);}return r;});}
 const gdp=rows(json('gdp.json')),exchange=rows(json('exchange.json'));
 async function parentsFor(children,parents){const points=await command(children,'-points inner'),indices=parents.features.map(f=>({f,inside:landIndex(polygons(f.geometry).flat())}));return points.features.map((p,i)=>{const matches=indices.filter(x=>x.inside(p.geometry.coordinates));assert.equal(matches.length,1,'Unique parent for '+JSON.stringify(children.features[i].properties));return matches[0].f;});}
+const croatiaRegister=load(root+'croatia-local-status.json');
+const croatiaKinds=new Map(Object.entries(croatiaRegister.codes).flatMap(([kind,codes])=>codes.map(code=>['HR_'+code,kind])));
+function croatianLocalStatus(id){
+ const kind=croatiaKinds.get(id);
+ assert(kind,'Missing Croatian local-government status for '+id);
+ return kind==='City and county'?{kind}:{kind,kindLocal:kind==='City'?'Grad':'Općina'};
+}
+// The 2024 GISCO names prefix municipalities and towns and give communes their bare name.
+function romanianLocalStatus(local){
+ if(local.startsWith('Municipiul '))return {kind:'Municipality',kindLocal:'Municipiu'};
+ if(/^Oraș(?:ul)? /iu.test(local))return {kind:'Town',kindLocal:'Oraș'};
+ return {kind:'Commune',kindLocal:'Comună'};
+}
 const prepared=[];
 for(const country of ['croatia','romania']){const c=additions[country],iso=c.prefix.toUpperCase(),units=new Map(),parents=fc(nuts.filter(f=>f.properties.CNTR_CODE===iso&&f.properties.LEVL_CODE===3));
  for(const f of parents.features){const p=f.properties,id=p.NUTS_ID,local=p.NUTS_NAME.replaceAll('ş','ș').replaceAll('ţ','ț'),en=id==='HR050'?'Zagreb':id==='RO321'?'Bucharest':local.replace(/ županija$/,'');units.set(id,{id,code:id,level:1,parent:null,en,local,localLang:c.lang,kind:['HR050','RO321'].includes(id)?'Capital city':'County',aliases:[p.NUTS_NAME],areaYear:2024});}
  const raw=fc(lau.filter(f=>f.properties.CNTR_CODE===iso)),assigned=await parentsFor(raw,parents);assert.equal(raw.features.length,country==='croatia'?556:3181);
- const bottom=fc(raw.features.map((f,i)=>{const p=f.properties,id=p.GISCO_ID,parent=assigned[i].properties.NUTS_ID,local=p.LAU_NAME.replaceAll('ş','ș').replaceAll('ţ','ț');units.set(id,{id,code:id.split('_')[1],level:2,parent,en:local,local,localLang:c.lang,kind:country==='croatia'?'City or municipality':parent==='RO321'?'Bucharest sector':'City, town or commune',areaYear:2024,...(Number.isFinite(p.POP_2024)&&p.POP_2024>=0?{population:{value:p.POP_2024,year:2024,date:'2024-01-01',source:'gisco',periodLabel:'2024 resident population'}}:{})});return {...f,properties:{id}};}));
+ const bottom=fc(raw.features.map((f,i)=>{const p=f.properties,id=p.GISCO_ID,parent=assigned[i].properties.NUTS_ID,local=p.LAU_NAME.replaceAll('ş','ș').replaceAll('ţ','ț');units.set(id,{id,code:id.split('_')[1],level:2,parent,en:local,local,localLang:c.lang,...(country==='croatia'?croatianLocalStatus(id):romanianLocalStatus(local)),areaYear:2024,...(Number.isFinite(p.POP_2024)&&p.POP_2024>=0?{population:{value:p.POP_2024,year:2024,date:'2024-01-01',source:'gisco',periodLabel:'2024 resident population'}}:{})});return {...f,properties:{id}};}));
  // GISCO uses a spaced hyphen between the Croatian and Italian forms in Istria.
  // The county statute lists these pairs, including compounds within each language.
  // https://www.istra-istria.hr/hr/upoznaj-zupaniju/statut-istarske-zupanije-procisceni-tekst/statut-istarske-zupanije/
@@ -63,6 +76,8 @@ for(const d of prepared){const {country,units}=d,c=additions[country];
  const byLevel={};for(const level of [1,2,3]){const features=d.bottom.features.flatMap(f=>{let u=units.get(f.properties.id);while(u.level>level)u=units.get(u.parent);return u.level===level?[{...f,properties:{id:u.id}}]:[];});if(features.length)byLevel[level]=await command(fc(features),'-dissolve id -clean gap-fill-area=0');}
  const statistics={};for(const u of units.values())if(u.level===1&&c.economy){const years=gdp.filter(r=>r.geo===u.id&&r.unit==='MIO_EUR'&&r.value>0).sort((a,b)=>b.time-a.time);const r=years.find(r=>gdp.some(p=>p.geo===u.id&&p.unit==='EUR_HAB'&&p.time===r.time));if(!r)continue;const per=gdp.find(p=>p.geo===u.id&&p.unit==='EUR_HAB'&&p.time===r.time),fx=exchange.find(x=>x.time===r.time&&x.currency==='USD').value,common={year:+r.time,currency:'EUR',source:'gdp',priceBasis:'current',exchangeRate:1/fx,exchangeYear:+r.time,exchangeSource:'exchange'};statistics[u.id]={gdp:{...common,value:r.value*1e6,usd:r.value*1e6*fx},gdpPerCapita:{...common,value:per.value,usd:per.value*fx}};}
  const sources=Object.fromEntries(Object.entries(manifest.files).filter(([name])=>name.startsWith(c.prefix==='ba'?'bih':c.prefix==='by'?'blr':'lau')||name==='nuts2024.geojson'));
+ if(country==='croatia')sources.localGovernmentStatus=croatiaRegister.source;
+ if(country==='romania')sources.localGovernmentStatus={"title":"National Institute of Statistics · SIRUTA administrative unit register, first half of 2024","url":"https://data.europa.eu/data/datasets/0b91d96d-1727-4037-af67-6bfc3db52139?locale=en"};
  await buildRegionalDataset({country,units,byLevel,statistics,statisticsSources,sources,coverage:c.coverage,year:c.year,retrieved:'2026-10-23',levels:c.levels,areaLabel:'Mapped administrative area'});
  const base='dist/data/europe/'+country+'/',home=await command(byLevel[1],'-dissolve');save(base+'context.bin',fc(home.features.map(f=>({...f,properties:{country}}))));save(base+'political.bin',byLevel[1]);
  const stats=load(base+'statistics.json'),values=json('worldbank-'+c.iso+'.json')[1],facts={};for(const [metric,indicator]of [['population','SP.POP.TOTL'],['gdp','NY.GDP.MKTP.CD'],['gdpPerCapita','NY.GDP.PCAP.CD']]){const r=values.filter(r=>r.indicator.id===indicator&&r.value>0).sort((a,b)=>b.date-a.date)[0];if(r)facts[metric]={value:r.value,year:+r.date,source:'worldbank',...(metric==='population'?{periodLabel:r.date+' World Bank estimate'}:{currency:'USD',usd:r.value,priceBasis:'current'})};}stats.regions[country+':'+c.iso]={name:c.en,level:0,parent:null,area:{value:Object.values(stats.regions).filter(r=>r.level===1).reduce((s,r)=>s+r.area.value,0),unit:'km²',year:c.year,source:'boundaryArea',method:'mapped'},...facts,note:c.coverage};fs.writeFileSync(base+'statistics.json',JSON.stringify(stats));
