@@ -1,8 +1,10 @@
 {
   "retrieved": "2026-10-19",
-  "coverage": "25 first-level divisions: 24 provinces and Phnom Penh capital. Current English/Khmer names and administrative codes checked against the NCDD gazetteer; 2024 NIS/UNFPA population projections. Polygon reference is OCHA 2018, reviewed October 2024. Older district boundaries are omitted because the gazetteer now lists 210 district-level units while the polygon snapshot has 197. Tonle Sap and mapped inland lakes are excluded from fills. Shared frontiers follow the existing Thailand, Laos and Vietnam atlas geometry.",
+  "coverage": "Cambodia has 24 provinces and Phnom Penh capital. The two local layers show the 2018 district and commune boundaries. Khmer names are matched to the gazetteer. Province populations are 2024 NIS/UNFPA projections. Tonle Sap and mapped inland lakes are excluded from land areas.",
   "counts": {
-    "1": 25
+    "1": 25,
+    "2": 197,
+    "3": 1633
   },
   "processing": "Full available source resolution retained, cleaned together and rounded to six decimal places. Shared internal edges stored once; unselected coasts have no stroke. Deeper geometry loads only for the selected region. All views use the shared regional renderer, selected-outline index, adaptive detail, lifecycle and three-country cache. Territorial waters are excluded from land fills. Territory context features carry their own destination bounds.",
   "sources": {
@@ -38,6 +40,10 @@
       "license": "Published administrative facts with attribution",
       "sha256": "05b922e6ea96d8ff4caecd48cc2b553b86e20717884ce48c50c716a0d03a47fd",
       "bytes": 249559
+    },
+    "localNames": {
+      "title": "Archived NCDD gazetteer names and types (2019)",
+      "url": "https://github.com/sokhai-cambodia/cambodia-provincial-municipal/tree/59a88171ec879655cae7e5a5d261189a06cec555/archive/2019/separate-table"
     }
   }
 }

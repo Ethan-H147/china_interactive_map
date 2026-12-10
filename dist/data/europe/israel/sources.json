@@ -1,11 +1,12 @@
 {
   "retrieved": "2026-10-31",
-  "coverage": "Six-district / fifteen-subdistrict source reference, clipped against the separately retained Palestine polygons and existing Syrian display. Population totals with a different territorial coverage are not allocated to subdivisions. All hierarchy levels dissolve from one cleaned local partition. New international edges follow a single shared display arc and existing neighbors retain their administrative land. Population dates and coverage are independent of boundary dates. National GDP is not allocated to subdivisions. Country overview pages remain hidden.",
+  "coverage": "Six-district / fifteen-subdistrict source reference, clipped against the separately retained Palestine polygons and existing Syrian display. Population totals with a different territorial coverage are not allocated to subdivisions. Districts and subdistricts dissolve from the same source partition. New international edges follow a single shared display arc and existing neighbors retain their administrative land. Population dates and coverage are independent of boundary dates. National GDP is not allocated to subdivisions. Country overview pages remain hidden.",
   "counts": {
     "1": 6,
-    "2": 14
+    "2": 14,
+    "3": 228
   },
-  "processing": "Six-district / fifteen-subdistrict source reference, clipped against the separately retained Palestine polygons and existing Syrian display. Population totals with a different territorial coverage are not allocated to subdivisions. All hierarchy levels dissolve from one cleaned local partition. New international edges follow a single shared display arc and existing neighbors retain their administrative land. Population dates and coverage are independent of boundary dates. National GDP is not allocated to subdivisions. Country overview pages remain hidden.",
+  "processing": "Six-district / fifteen-subdistrict source reference, clipped against the separately retained Palestine polygons and existing Syrian display. Population totals with a different territorial coverage are not allocated to subdivisions. Districts and subdistricts dissolve from the same source partition. New international edges follow a single shared display arc and existing neighbors retain their administrative land. Population dates and coverage are independent of boundary dates. National GDP is not allocated to subdivisions. Country overview pages remain hidden.",
   "sources": {
     "isr-gb1-metadata.json": {
       "url": "https://www.geoboundaries.org/api/current/gbOpen/ISR/ADM1/",
@@ -39,6 +40,11 @@
       "year": "2021",
       "bytes": 322281,
       "sha256": "32079c9747279aa5f7a060b4cce241814ea46c45ae4081f3b713c0ddf7b05100"
+    },
+    "localAuthorities": {
+      "title": "Ministry of Interior · Nationwide local authority jurisdictions, October 2025",
+      "url": "https://www.arcgis.com/home/item.html?id=4d97c52bb29f4c51990ab5b7ac44a0c5",
+      "sha256": "351ef7a3b25a0824d27b599ba6fef28dbb0a847dfa123a9bb733174f0e6de1e6"
     }
   },
   "displaySimplificationDegrees": 0.00005,
@@ -48,8 +54,8 @@
   },
   "waterPlaceholders": [],
   "statisticalCoverage": {
-    "populationUnits": 0,
-    "missingPopulationUnits": 20,
+    "populationUnits": 20,
+    "missingPopulationUnits": 228,
     "nationalGdpYear": 2025
   },
   "displayNames": {
@@ -61,5 +67,6 @@
       }
     ],
     "nativeField": "Verified native-language name table"
-  }
+  },
+  "localAuthorityCoverage": "Local authorities use the October 2025 Ministry of Interior boundaries within the mapped national extent. Each authority is listed once under the subdistrict containing its largest mapped share. Areas outside a council or city jurisdiction are unassigned."
 }

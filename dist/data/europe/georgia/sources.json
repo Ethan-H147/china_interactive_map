@@ -2,7 +2,8 @@
   "retrieved": "2026-10-26",
   "coverage": "Nine regions, two autonomous republics, Tbilisi and a separate South Ossetian de facto administrative reference. All are within Georgia’s internationally recognized borders. Geostat covers the government-administered portions of regions and excludes Abkhazia and South Ossetia. Shared country frontiers follow established atlas neighbours; inland lake surfaces are excluded. National statistics are retained while country overview pages remain hidden.",
   "counts": {
-    "1": 13
+    "1": 13,
+    "2": 87
   },
   "processing": "Full available source resolution retained, cleaned together and rounded to six decimal places. Shared internal edges stored once; unselected coasts have no stroke. Deeper geometry loads only for the selected region. All views use the shared regional renderer, selected-outline index, adaptive detail, lifecycle and three-country cache. Territorial waters are excluded from land fills. Territory context features carry their own destination bounds.",
   "sources": {
@@ -2260,6 +2261,15 @@
       "license": "Official statistics; attribution",
       "sha256": "e9b66b6cb33fbdadb63ee46225e4bec2c874935bc4d7aed18fce78312995fd82",
       "bytes": 61513
+    },
+    "municipalBoundaries": {
+      "title": "© OpenStreetMap contributors · Georgia extract, 9 December 2026",
+      "url": "https://download.geofabrik.de/europe/georgia.html",
+      "license": "ODbL 1.0"
+    },
+    "municipalPopulation": {
+      "title": "Geostat · Population by region and self-governed unit, 1 January 2026",
+      "url": "https://geostat.ge/media/83943/01-population-by-self-governed-unit.xlsx"
     }
   },
   "caucasusFrontiers": {
@@ -2277,5 +2287,6 @@
       ]
     },
     "method": "Country and adjoining local geometry share complete source-way arcs and exact junctions. Unrelated regional IDs, census figures, reported areas and claim/control labels remain unchanged; country previews retain the shared edges."
-  }
+  },
+  "municipalCoverage": "The local layer shows municipalities and self-governing cities, the ten districts of Tbilisi, and the de facto administrative divisions of Abkhazia and South Ossetia. Municipal population estimates are for 1 January 2026 and cover Georgian government-administered areas."
 }

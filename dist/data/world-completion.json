@@ -238,11 +238,12 @@
       "iso": "ISR",
       "counts": {
         "1": 6,
-        "2": 14
+        "2": 14,
+        "3": 228
       },
       "population": {
-        "populationUnits": 0,
-        "missingPopulationUnits": 20,
+        "populationUnits": 20,
+        "missingPopulationUnits": 228,
         "nationalGdpYear": 2025
       },
       "bounds": [
