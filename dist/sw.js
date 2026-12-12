@@ -61,7 +61,11 @@ self.addEventListener('message',event=>{
   for(const url of event.data.store){
    const target=new URL(url),scope=new URL(self.registration.scope);
    if(target.origin!==scope.origin||!target.pathname.startsWith(scope.pathname)||target.pathname.endsWith('/version.json')||await cache.match(url))continue;
-   try{const response=await fetch(url,{cache:'reload'});if(response.status===200&&response.type==='basic')await cache.put(url,response);}catch{}
+   // Large data has just been downloaded by the page. Require validation
+   // before reuse, allowing an unchanged ETag to avoid a second body transfer.
+   // Continue bypassing the HTTP cache entirely for application code.
+   const revalidate=/\.(?:bin|json|gz)$/i.test(target.pathname);
+   try{const response=await fetch(url,{cache:revalidate?'no-cache':'reload'});if(response.status===200&&response.type==='basic')await cache.put(url,response);}catch{}
   }
  })());
 });

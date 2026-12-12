@@ -8,8 +8,8 @@
       "addedOrder": 1,
       "title": "Great Wall",
       "file": "data/trophies/china-great-wall.glb",
-      "triangles": 98089,
-      "bytes": 8008644,
+      "triangles": 98114,
+      "bytes": 4750276,
       "source": "Boundary Atlas original"
     },
     {
@@ -143,8 +143,8 @@
       "addedOrder": 12,
       "title": "Sagrada Família",
       "file": "data/trophies/spain.glb",
-      "triangles": 100562,
-      "bytes": 7253108,
+      "triangles": 98581,
+      "bytes": 3664280,
       "source": "Boundary Atlas original"
     }
   ],

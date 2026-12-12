@@ -1,3 +1,4 @@
+import {colorOptions} from './region-color-options.mjs';
 import {metadata} from './inline-typography.mjs';
 import {onMapHover} from './pointer-performance.mjs';
 import {getMapScene,sceneLayers} from './map-scene.mjs';
@@ -68,10 +69,13 @@ export function createRegionColors(map,host={}){
  const details=el('details',undefined,'region-color-details'),summary=el('summary','Scale & sources'),notes=el('div');details.append(summary,notes);legend.append(title,period,ramp,limits,hover,details);document.getElementById('map-shell').append(legend);
  function load(target){if(!cache.has(target))cache.set(target,fetch('data/region-colors/'+target+'.json').then(r=>{if(!r.ok)throw Error('Region color data unavailable');return r.json();}).catch(e=>{cache.delete(target);throw e;}));return cache.get(target);}
  function options(){
-  const available=['none',...colorMetrics.filter(k=>[1,2,3].some(level=>getScale(k,level)))];
-  if(data&&!available.includes(key))key=key==='none'?'none':available.includes('population')?'population':'none';
+  const menu=colorOptions[country];
+  const available=['none',...(menu?Object.keys(menu):colorMetrics.filter(k=>[1,2,3].some(level=>getScale(k,level))))];
+  if((data||menu)&&!available.includes(key))key=key==='none'?'none':available.includes('population')?'population':'none';
   for(const select of document.querySelectorAll('[data-region-color]')){
-   select.replaceChildren(...available.map(k=>{const o=el('option',k.startsWith('gdp')&&getScale(k,1)?.constant?'Real '+colorLabels[k]:colorLabels[k]);o.value=k;return o;}));select.value=key;select.disabled=!data;
+   select.replaceChildren(...available.map(k=>{const o=el('option',k.startsWith('gdp')&&(menu?.[k]??getScale(k,1)?.constant)?'Real '+colorLabels[k]:colorLabels[k]);o.value=k;return o;}));select.value=key;
+   select.disabled=available.length<2;
+   select.setAttribute?.('aria-busy',String(key!=='none'&&!data&&!error));
    select.closest('.region-color-control').hidden=suspended;
   }
  }
@@ -80,7 +84,7 @@ export function createRegionColors(map,host={}){
   const visibleLevels=new Set(layers.filter(l=>l.layout?.visibility!=='none').map(l=>colorLayerProfile(l,country)?.level).filter(Boolean));
   const requested=Math.max(1,Math.min(3,host.getLevel?.()||1)),wards=country==='japan'&&visibleLevels.has(3);
   const nextLevel=wards?3:requested;let next=null;
-  for(let level=nextLevel;level>=1&&!next;level--)if(visibleLevels.has(level))next=getScale(key,level);
+  for(let level=nextLevel;data&&key!=='none'&&level>=1&&!next;level--)if(visibleLevels.has(level))next=getScale(key,level);
   if(next!==scale||nextLevel!==viewLevel){viewLevel=nextLevel;scale=next;expressions.clear();drawLegend();}
  }
  function drawLegend(){
@@ -134,12 +138,24 @@ export function createRegionColors(map,host={}){
  function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(sync);}}
  async function setCountry(target,preferred){
   const token=++epoch;country=target;data=null;scale=null;scales.clear();expressions.clear();error=false;key=preferred??preferences.get(target)??key;options();drawLegend();sync();
-  if(!countryColorData[target])return;
-  try{const loaded=await load(target);if(token!==epoch)return;data=loaded;scales.clear();options();sync();}
-  catch{if(token!==epoch)return;error=true;options();}
+  if(!countryColorData[target]||(key==='none'&&colorOptions[target]))return;
+  return ensureData(target,token);
+ }
+ async function ensureData(target,token){
+  try{
+   const loaded=await load(target);
+   if(token!==epoch)return;
+   data=loaded;scales.clear();options();sync();
+  }catch{
+   if(token!==epoch)return;
+   error=true;key='none';options();drawLegend();sync();
+  }
  }
  function setMetric(value){
-  if(!['none',...colorMetrics].includes(value))value='none';key=value;options();preferences.set(country,key);sync();host.changed?.();
+  if(!['none',...colorMetrics].includes(value))value='none';
+  const token=++epoch;
+  error=false;key=value;options();preferences.set(country,key);sync();host.changed?.();
+  if(!data&&key!=='none'&&countryColorData[country])return ensureData(country,token);
  }
  document.addEventListener('change',event=>{if(event.target?.matches?.('[data-region-color]'))setMetric(event.target.value);});
  // Level changes can leave all geometry visible and emit no MapLibre style event.
@@ -155,5 +171,5 @@ export function createRegionColors(map,host={}){
   hover.replaceChildren(el('span',root.name),el('strong',(m?.usdEstimate?'≈ ':'')+metricNumber(m?.value,key)+(m?key.startsWith('gdp')?' USD':key==='populationDensity'?' /km²':'':'')),el('small',m?.year?String(m.year):''));hover.title=m?.note||'';
  });
  const clearHover=()=>{hoverUnit=hoverMetric=undefined;hover.replaceChildren();};map.on('movestart',clearHover);map.getCanvas().addEventListener('mouseleave',clearHover);
- return {releaseCountry:id=>cache.delete(id),setCountry,setMetric,getMetric:()=>key,sync,suspend(value){suspended=value;options();drawLegend();sync();},retry:()=>error&&setCountry(country,key)};
+ return {releaseCountry:id=>cache.delete(id),setCountry,setMetric,getMetric:()=>key,sync,suspend(value){suspended=value;options();drawLegend();sync();},retry:()=>error&&setCountry(country,preferences.get(country)??key)};
 }

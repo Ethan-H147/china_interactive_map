@@ -40,13 +40,17 @@ try{
   modules.AtlasGeoPack='geo-pack.mjs';
   modules.AtlasChinaSources='china-sources.mjs';
   modules.AtlasChinaMobile='china-mobile.mjs';
+  // Overlap the module graph and renderer startup. Never wait for the
+  // country adapters to start fetching the first map.
+  const sceneReady=import('./map-scene.mjs'),landReady=import('./world-land.mjs');
   const [renderer,performanceSettings,settings]=await Promise.all([
     import('./vendor/maplibre-gl.mjs'),import('./map-performance.mjs'),import('./settings.mjs')
   ]);
   window.maplibregl=renderer;
   const {initial,lowMemory}=window.AtlasEntry;
   const country=window.AtlasCountries.countries[initial];
-  const background=getComputedStyle(document.body).getPropertyValue('--map').trim()||country.background||'#f4f0e7';
+  // Keep a daylight base for the scene to restore when the device theme changes.
+  const background=country.background||'#f4f0e7';
   renderer.setWorkerCount(lowMemory?1:2);
   const map=new renderer.Map({
     container:'map',maxTileCacheSize:lowMemory?12:48,maxTileCacheZoomLevels:2,
@@ -69,11 +73,22 @@ try{
   window.AtlasEntry.finishPreview=()=>{
     map.off('move',rememberCamera);
   };
-  await new Promise(resolve=>map.once('load',resolve));
-  await Promise.all([
-    renderer.importScriptInWorkers(new URL('maplibre-worker-protocols.mjs',location.href).href),
-    ...Object.entries(modules).map(async([name,file])=>{window[name]=await import('./'+file);})
-  ]);
+  const firstFrame=async()=>{
+    const [,scene,land]=await Promise.all([new Promise(resolve=>map.once('load',resolve)),sceneReady,landReady]);
+    scene.createMapScene(map);
+    await renderer.importScriptInWorkers(new URL('maplibre-worker-protocols.mjs',location.href).href);
+    // The same per-map promise is reused by app.js.
+    land.addOverview(map).then(overview=>{
+      if(!overview||map.getZoom()>=7||country.polar)return;
+      function reveal(){
+        if(!map.isSourceLoaded('globe-overview-land')||!map.isSourceLoaded('globe-overview-borders'))return;
+        map.off('render',reveal);
+        document.getElementById('map-loading').hidden=true;
+      }
+      map.on('render',reveal);map.triggerRepaint();
+    });
+  };
+  await Promise.all([firstFrame(),...Object.entries(modules).map(async([name,file])=>{window[name]=await import('./'+file);})]);
   window.AtlasChinaPage.mountChinaPage();
   window.AtlasFlagViewer.createFlagViewer();
   const script=document.createElement('script');

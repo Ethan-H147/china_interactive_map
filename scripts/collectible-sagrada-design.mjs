@@ -5,7 +5,7 @@ import * as T from 'three';
 // The long axis runs from the apse (-X) to the Glory entrance (+X).
 // Local facade coordinates are horizontal, vertical and distance out of the wall.
 export function buildBasilica(){
- const colors={base:'#263c3a',brass:'#bd9251',pave:'#b4aa97',sand:'#c4a077',ochre:'#af8663',shade:'#83664f',honey:'#d5b38a',chalk:'#ded0af',pink:'#c69e91',gray:'#a99b89',dark:'#514637',glass:'#465f64',amber:'#bf8d42',ruby:'#944a39',jade:'#668976',blue:'#79939b',white:'#f0e9d8',leaf:'#415d47'};
+ const colors={base:'#1c3a39',brass:'#d5a351',pave:'#d3b789',trim:'#ffdc99',carving:'#f9ce8a',sand:'#ddb078',ochre:'#bc7b45',shade:'#794023',honey:'#f2c481',chalk:'#ffe1ad',pink:'#e7b28d',gray:'#947955',dark:'#362221',glass:'#13425a',amber:'#ffac16',ruby:'#df3829',jade:'#10937e',blue:'#137bc0',white:'#fff9e4',leaf:'#125037'};
  const pieces=new Map(),cache=new Map(),tau=Math.PI*2;
  const group=new T.Group(),matrix=new T.Matrix4(),normalMatrix=new T.Matrix3(),point=new T.Vector3(),normal=new T.Vector3(),up=new T.Vector3(0,1,0);
  const v=p=>new T.Vector3(...p),qEuler=r=>new T.Quaternion().setFromEuler(new T.Euler(...r));
@@ -20,7 +20,7 @@ export function buildBasilica(){
   const ix=geo.index;for(let i=0;i<(ix?.count??position.count);i++)dst.idx.push(start+(ix?ix.getX(i):i));
  }
  const box=(x,y,z,w,h,d,m)=>put(cached('box',()=>new T.BoxGeometry(1,1,1)),[x,y,z],[w,h,d],m);
- const orb=(x,y,z,rx,ry,rz,m,r=[0,0,0])=>put(cached('orb',()=>new T.SphereGeometry(1,10,7)),[x,y,z],[rx,ry,rz],m,qEuler(r));
+ const orb=(x,y,z,rx,ry,rz,m,r=[0,0,0])=>put(cached('orb',()=>new T.SphereGeometry(1,8,5)),[x,y,z],[rx,ry,rz],m,qEuler(r));
  function rod(a,b,r,s,m,n=8){
   const dir=v(b).sub(v(a)),h=dir.length();if(h<.001)return;
   const ratio=Math.round(s/r*100)/100;
@@ -47,42 +47,55 @@ export function buildBasilica(){
   for(let i=1;i<path.length;i++)rod([...path[i-1],z+depth],[...path[i],z+depth],Math.min(w*.065,.46),Math.min(w*.065,.46),face,7);
  }
  // Common collectible pedestal, including the inset brass ring and curved plaque.
- profile(0,0,[[-9.8,0],[-9.8,54],[-8.1,60],[-3.3,60],[-1.5,57],[-1.5,0]],'base',512);
- profile(0,0,[[-1.5,0],[-1.5,55.6],[-.55,55.6],[-.55,0]],'base',512);
- profile(0,0,[[-4.3,60.02],[-4.18,60.16],[-3.95,60.16],[-3.8,60.02]],'brass',512);
+ profile(0,0,[[-9.8,0],[-9.8,54],[-8.1,60],[-3.3,60],[-1.5,57],[-1.5,0]],'base',144);
+ profile(0,0,[[-1.5,0],[-1.5,55.6],[-.55,55.6],[-.55,0]],'base',144);
+ profile(0,0,[[-4.3,60.02],[-4.18,60.16],[-3.95,60.16],[-3.8,60.02]],'brass',144);
  put(new T.CylinderGeometry(60.1,60.1,2.5,48,1,true,-.167,.334),[0,-6.05,0],[1,1,1],'brass');
  put(new T.CylinderGeometry(52.8,53.6,.70,8),[0,-.20,0],[1,1,.82],'pave',qEuler([0,Math.PI/8,0]));
+ // Stepped, gilded edge to the octagonal forecourt.
+ put(new T.CylinderGeometry(54.1,54.5,.52,8),[0,-.35,0],[1,1,.84],'brass',qEuler([0,Math.PI/8,0]));
  // Spindle bell towers: eight coiling stone ribs surround a hollow belfry.
  function apostle(x,z,top,variant,stone){
-  const shoulder=top*.40,neck=top-9,R=t=>3.72*(1-.63*Math.pow(t,1.52));
-  profile(x,z,[[0,4.35],[4,4.25],[shoulder*.53,4.08],[shoulder,3.72]],stone,36);
+  const shoulder=top*.41,neck=top-11,R=t=>3.94*(1-.56*Math.pow(t,1.85));
+  profile(x,z,[[0,4.85],[4,4.79],[shoulder*.53,4.64],[shoulder,4.52],[shoulder+.6,4.71],[shoulder+1,4.04]],stone,36);
   // Long paired slits cut the transition between the lower piers and the belfry.
   for(let j=0;j<8;j++){const a=j*tau/8;
-   local(x+3.94*Math.sin(a),z+3.94*Math.cos(a),a,()=>{
-    arch(0,shoulder*.48,-.08,1.66,shoulder*.47,.16,'honey','shade');
-    rod([0,shoulder*.48,.06],[0,shoulder*.83,.08],.13,.10,stone);
-    rod([-1.45,4,.05],[-1.24,shoulder*.94,-.04],.30,.21,stone);
+   local(x+4.59*Math.sin(a),z+4.59*Math.cos(a),a,()=>{
+    arch(0,shoulder*.46,.03,1.66,shoulder*.51,.32,'honey','dark');
+    rod([0,shoulder*.46,.28],[0,shoulder*.87,.28],.22,.17,stone);
+    rod([-1.45,4,.05],[-1.24,shoulder,.04],.44,.29,stone);
    });
   }
-  for(let row=0;row<17;row++){
-   const t=row/17,u=(row+1)/17,y=shoulder+(neck-shoulder)*t,yn=shoulder+(neck-shoulder)*u;
-   const at=(a,f)=>[x+R(f)*Math.cos(a+.42*f),shoulder+(neck-shoulder)*f,z+R(f)*Math.sin(a+.42*f)];
+  // A recessed shadow surface behind the openings keeps the far side of
+  // each belfry from showing through as a second competing lattice.
+  profile(x,z,[[shoulder,2.84],[neck-17,2.05],[neck,1.16]],'dark',12);
+  const rows=13;
+  for(let row=0;row<rows;row++){
+   const t=row/rows,u=(row+1)/rows,y=shoulder+(neck-shoulder)*t,yn=shoulder+(neck-shoulder)*u;
+   const at=(a,f)=>[x+R(f)*Math.cos(a+.55*f),shoulder+(neck-shoulder)*f,z+R(f)*Math.sin(a+.55*f)];
    for(let j=0;j<8;j++){
-    const a=tau*j/8;rod(at(a,t),at(a,u),R(t)*.18,R(u)*.18,stone,7);
-    const p=at(a+.12,t),q=at(a+.12,u);rod(p,q,R(t)*.105,R(u)*.105,stone,7);
+    const a=tau*j/8;
+    rod(at(a,t),at(a,u),R(t)*.204,R(u)*.204,stone,6);
+    if(row===0||row===4||row===8){
+     const p=at(a,t);
+     orb(...p,R(t)*.254,.76,R(t)*.254,'honey');
+    }
    }
-   // Outward-sloping belfry louvres leave a dark open slot between courses.
-   profile(x,z,[[y+.04,R(t)*.80],[y+.22,R(t)*1.03],[y+(yn-y)*.43,R(t)*.98],[y+(yn-y)*.44,R(t)*.77]],row%5===0?'honey':stone,32);
+   profile(x,z,[[y-.1,R(t)*.78],[y+.23,R(t)*1.08],[y+(yn-y)*.50,R(t)],[y+(yn-y)*.54,R(t)*.74]],row%4===0?'honey':stone,16);
   }
-  profile(x,z,[[neck-1,1.58],[neck,1.86],[neck+.8,1.90],[neck+1.0,1.48],[neck+2.1,1.39],[neck+2.3,1.66]],'chalk');
-  // Broken-colour ceramic mitres, with four lobes and a faceted gilded collar.
-  const mosaic=['white','amber','jade','ruby','blue'];
+  // Polychrome mitres above gilded collars, scaled to read on a small card.
+  profile(x,z,[[shoulder-1.64,4.60],[shoulder-.65,4.79],[shoulder-.42,4.54]],'trim',16);
+  profile(x,z,[[neck-1,1.59],[neck,2.45],[neck+1,2.55],[neck+1.7,1.78],[neck+2.5,1.48]],'chalk',12);
+  profile(x,z,[[neck+1.6,1.8],[neck+2.25,2.18],[neck+3.6,1.88]],'amber',12);
+  const mosaic=['jade','ruby','blue','amber'];
   for(let j=0;j<4;j++){
-   const a=j*tau/4;orb(x+.84*Math.cos(a),neck+4.0,z+.84*Math.sin(a),.86,1.8,.86,mosaic[(variant+j)%5]);
+   const a=j*tau/4+.4,dx=Math.cos(a),dz=Math.sin(a);
+   orb(x+1.25*dx,neck+5.4,z+1.25*dz,1.14,2.43,1.14,mosaic[(variant+j)%4]);
+   rod([x+dx,neck+6,z+dz],[x+dx*1.45,top-1.35,z+dz*1.45],.77,.48,'white',6);
   }
-  rod([x,neck+4,z],[x,top-.9,z],1.26,.7,'amber',8);
-  for(let j=0;j<8;j++){const a=j*tau/8;rod([x+Math.cos(a)*.81,top-2.6,z+Math.sin(a)*.81],[x+Math.cos(a)*1.07,top-.75,z+Math.sin(a)*1.07],.27,.32,mosaic[(j+variant)%5],5);}
-  orb(x,top-.35,z,.62,.83,.62,'white');
+  rod([x,neck+4,z],[x,top-.9,z],1.68,1.04,'amber',8);
+  orb(x,top-.68,z,1.24,1.35,1.24,mosaic[(variant+1)%4]);
+  orb(x,top+.6,z,.73,.91,.73,'amber');
  }
  function cross(x,y,z,k){
   rod([x,y-1.4*k,z],[x,y+1.55*k,z],.46*k,.34*k,'white',8);
@@ -91,7 +104,7 @@ export function buildBasilica(){
  function star(x,y,z){
   const phi=(1+Math.sqrt(5))/2;
   for(const a of [-1,1])for(const b of [-1,1])for(const d of [[0,a,b*phi],[a,b*phi,0],[a*phi,0,b]]){
-   const vec=v(d).normalize().multiplyScalar(3.4);rod([x,y,z],[x+vec.x,y+vec.y,z+vec.z],1.1,.025,'white',5);
+   const vec=v(d).normalize().multiplyScalar(5.5);rod([x,y,z],[x+vec.x,y+vec.y,z+vec.z],1.86,.025,'white',5);
   }
  }
  function crown(x,y,z,type){
@@ -112,26 +125,36 @@ export function buildBasilica(){
   profile(x,z,[[12,r*1.11],[25,r*1.11],[31,r*1.06],[34,r*1.12],[39,r*1.03],[bottom+.12,r]],'sand',24);
   const at=(a,t,offset=0)=>[x+(R(t)+offset)*Math.cos(a),bottom+t*len,z+(R(t)+offset)*Math.sin(a)];
   profile(x,z,Array.from({length:21},(_,i)=>[bottom+i*len/20,R(i/20)]),mat,48);
-  const n=type==='cross'?12:8;
+  const n=type==='cross'?10:7;
   for(let j=0;j<n;j++)for(let i=0;i<10;i++){
    const a=j*tau/n,t=i/10,u=(i+1)/10,mid=(t+u)/2,b=a+tau/n;
-   const thick=(1-t*.72)*(type==='cross'?.42:.29);
-   rod(at(a,t,.08),at(a,u,.08),thick,thick*.92,'honey',6);
+   const thick=(1-t*.61)*(type==='cross'?.48:.33);
+   rod(at(a,t,.08),at(a,u,.08),thick*1.42,thick*1.32,'chalk',6);
    for(const aa of [a,b]){
-    rod(at(aa,t,.08),at((a+b)/2,mid,.15),thick*.78,thick*.63,'chalk',5);
-    rod(at((a+b)/2,mid,.15),at(aa,u,.08),thick*.63,thick*.73,'chalk',5);
+    rod(at(aa,t,.08),at((a+b)/2,mid,.15),thick*.82,thick*.78,'honey',5);
+    rod(at((a+b)/2,mid,.15),at(aa,u,.08),thick*.78,thick*.82,'honey',5);
    }
-   if(i%2===0){const an=(a+b)/2;orb(...at(an,mid,.06),.32,(1-t)*1+.45,.33,'shade');}
+   if(i<9){
+    const an=(a+b)/2,w=R(mid)*.092;
+    rod(at(an,mid-.022,.06),at(an,mid,.07),w*.12,w,'glass',5);
+    rod(at(an,mid,.07),at(an,mid+.022,.06),w,w*.12,'glass',5);
+   }
   }
   const tip=R(1);
   profile(x,z,[[end-.5,tip],[end,tip*1.32],[end+1.2,tip*1.26],[end+2.2,tip*.87],[end+3,tip*.79]],'white');
-  if(type==='cross'){profile(x,z,[[end+2,tip],[end+5,tip*1.27],[end+7.2,tip*.8],[end+10,tip*.63]],'chalk');cross(x,top-5,z,3.4);}
+  if(type==='cross'){profile(x,z,[[end+2,tip],[end+5,tip*1.27],[end+7.2,tip*.8],[end+10,tip*.63]],'chalk');cross(x,top-6,z,4.05);}
   else if(type==='star'){rod([x,end+2,z],[x,top-3.5,z],.85,.43,'chalk');star(x,top-3.4,z);}
   else{put(new T.IcosahedronGeometry(1,0),[x,end+4,z],[1.95,1.8,1.95],'white');crown(x,end+5.6,z,type);}
  }
  function windowBay(x,y,z,w,h){
-  arch(x,y,z,w,h,.30,'honey','glass');
-  for(const s of [-1,1])arch(x+s*w*.21,y+.22,z+.14,w*.37,h*.75,.22,'chalk','glass');
+  arch(x,y,z,w,h,.52,'honey','glass');
+  for(let i=-1;i<=1;i++){
+   const xx=x+i*w*.24;
+   box(xx,y+h*.34,z+.285,w*.14,h*.61,.18,['blue','ruby','jade'][i+1]);
+   rod([xx+w*.1,y,z+.58],[xx+w*.1,y+h*.67,z+.58],.17,.12,'chalk',6);
+  }
+  orb(x,y+h*.77,z+.45,w*.16,w*.16,.27,'amber');
+  for(const s of [-1,1])arch(x+s*w*.21,y+.22,z+.14,w*.37,h*.75,.25,'chalk','glass');
   for(const s of [-1,1])rod([x,y+h*.65,z+.43],[x+s*w*.22,y+h*.82,z+.43],.14,.10,'chalk');
  }
  function fruit(x,y,z,k){
@@ -154,7 +177,14 @@ export function buildBasilica(){
  for(let i=-4;i<=4;i++){
   const x=i*7.68;
   local(x,0,Math.PI/2,()=>panel([[-12,27.8],[0,35.3],[12,27.8]],-3.85,7.7,'gray'));
-  for(const s of [-1,1])rod([x,34.8,0],[x,27.8,s*11.8],.36,.40,'chalk');
+  for(const s of [-1,1]){
+   rod([x,34.8,0],[x,27.8,s*11.8],.73,.66,'chalk');
+   rod([x+3.6,29,s*11.9],[x+3.6,17,s*18.6],.82,.67,'honey');
+   rod([x+3.6,17,s*18.6],[x+3.6,26,s*18.6],1.04,.23,'sand');
+   rod([x+3.6,17,s*18.6],[x,14,s*18.9],.54,.28,'trim');
+   rod([x+3.6,17,s*18.6],[x+7.2,14,s*18.9],.54,.28,'trim');
+   fruit(x+3.6,24.8,s*18.6,i+4);
+  }
   fruit(x,35.1,0,i+5);
  }
  profile(-29,0,[[0,12.6],[17,12.6],[21,11.8],[30,5.3],[36,1.3]],'sand',24);
@@ -162,7 +192,7 @@ export function buildBasilica(){
   profile(x,z,[[0,3.5],[11.5,3.5],[15,2.6],[21,.4]],i%2?'sand':'honey',12);fruit(x,20.7,z,i);}
  // A sculpted group uses a deep niche, separate drapery and a head in silhouette.
  function figure(x,y,z,s,angular=false){
-  rod([x,y,z],[x+.08*s,y+1.4*s,z],.44*s,.26*s,angular?'gray':'sand',angular?5:9);
+  rod([x,y,z],[x+.08*s,y+1.4*s,z],.44*s,.26*s,angular?'gray':'carving',angular?5:9);
   orb(x+.08*s,y+1.75*s,z,.30*s,.36*s,.27*s,'chalk');
   for(const d of [-1,1])rod([x+d*.18*s,y+1.38*s,z],[x+d*.42*s,y+(.87+d*.18)*s,z+.20*s],.16*s,.10*s,'honey');
   if(!angular)for(let j=-1;j<=1;j++)rod([x+j*.27*s,y+.08*s,z+.23*s],[x+.05*s+j*.15*s,y+1.1*s,z+.24*s],.09*s,.056*s,'honey',6);
@@ -180,6 +210,7 @@ export function buildBasilica(){
    // The bronze doors sit back inside a deeper arch. Branchwork and leaves
    // interrupt the green patina, leaving the stone canopy clear in silhouette.
    const doorW=w*.70,doorH=h*.27;
+   rod([x,0,4.08],[x,doorH+.86,4.08],.46,.32,'honey');
    panel([[x-doorW/2,.24],[x+doorW/2,.24],[x+doorW/2,doorH*.69],[x+doorW*.32,doorH*.90],[x,doorH],[x-doorW*.32,doorH*.90],[x-doorW/2,doorH*.69]],3.19,.1,'leaf');
    for(let j=-3;j<=3;j++){
     const u=j/3,xx=x+u*doorW*.41,hh=doorH*(.89-.22*Math.abs(u));
@@ -204,17 +235,27 @@ export function buildBasilica(){
      for(let j=0;j<=20;j++){const t=j/20,xx=x+sign*(w*.55+k*.46)*(1-Math.pow(t,1.55)),yy=.5+(h-1-k*1.23)*t,zz=3.45+k*.38+Math.sin(t*Math.PI)*1.2;
       if(prev)rod(prev,[xx,yy,zz],.55-.19*t,.56-.22*t,k===1?'honey':'sand',7);
       if(j>3&&j%2===k%2){
-       const reach=.6+.46*Math.sin(j*2+k);rod([xx,yy,zz],[xx+sign*reach,yy+1.04,zz+.38],.51,.05,'honey',6);
+       const reach=.6+.46*Math.sin(j*2+k);rod([xx,yy,zz],[xx+sign*reach,yy+1.32,zz+.78],.62,.05,'carving',6);
       }
-      if(j>3&&k===1){flower(xx+sign*.34,yy,zz+.29,.49+(j%3)*.13);}
+      if(j>3&&k===1){flower(xx+sign*.34,yy,zz+.5,.72+(j%3)*.20);}
       prev=[xx,yy,zz];
      }
     }
    }
+   // Deep corbels, figures and a star in relief over each entrance.
+   for(let j=-2;j<=2;j++){
+    const xx=x+j*w*.131,yy=doorH+.8-.14*j*j;
+    rod([xx,yy-.92,3.39],[xx,yy,5.41],.32,.77,'carving',6);
+    figure(xx,yy,5.02,(side?.80:1.04)*(j===0?1.22:.88));
+   }
+   for(let k=0;k<8;k++){
+    const a=tau*k/8,r=k%2?1.36:2.03;
+    rod([x,h*.43,5.24],[x+Math.cos(a)*r,h*.43+Math.sin(a)*r,5.24],.49,.05,'amber',5);
+   }
    for(let j=0;j<3;j++){
     const yy=h*(.49+j*.115),sc=1.2-j*.18;
     arch(x,yy-.1,3.05,w*(.43-j*.07),3.35-j*.4,.45,'honey','shade');
-    for(let f=-1;f<=1;f++)figure(x+f*sc*.77,yy,3.63,sc*(f===0?1:.83));
+    for(let f=-1;f<=1;f++)figure(x+f*sc*.77,yy,4.27,sc*(f===0?1.26:1.06));
    }
    // Small baldachins shade the three groups; each has a ribbed stone hood.
    for(let j=0;j<3;j++){
@@ -226,9 +267,15 @@ export function buildBasilica(){
   }
   for(const s of [-1,1])for(let k=0;k<4;k++){const yy=2+k*3.15;figure(s*(7.4+.32*Math.sin(k)),yy,4.15,1.3);}
   profile(0,3.6,[[38,1.45],[40.3,1.65],[42.4,1.18],[43,.5]],'honey',16);
-  for(let k=0;k<15;k++){const t=k/14;rod([0,42+9*t,3.6],[0,44.3+9*t,3.6],1.85*(1-.85*t),.48*(1-t)+.08,'leaf',9);
-   const a=k*2.4;orb(1.53*(1-t)*Math.cos(a),43+9*t,3.6+1.53*(1-t)*Math.sin(a),.33,.23,.37,'white');}
-  cross(0,52.6,3.6,.73);
+  for(let k=0;k<8;k++){
+   const t=k/8,yy=40+14*t,rr=2.64*(1-.76*t);
+   rod([0,yy,4.9],[0,yy+4.4,4.9],rr,.24,'leaf',10);
+   for(let j=0;j<3;j++){
+    const a=k*2.4+j*tau/3;
+    orb(rr*.91*Math.cos(a),yy+.47,4.9+rr*.91*Math.sin(a),.51,.38,.54,'white');
+   }
+  }
+  cross(0,56.1,4.9,1.2);
  }
  function passion(){
   box(0,12,-2.4,40,24,5.5,'sand');
@@ -247,8 +294,10 @@ export function buildBasilica(){
   box(0,10,-2,36,20,5,'sand');
   for(let i=-3;i<=3;i++){const x=i*4.8,h=14-Math.abs(i)*1.1;arch(x,0,.55,4.35,h,.5,'chalk','dark');
    rod([x-2.2,0,2.8],[x-1.7,h+4,1.6],.68,.38,'honey');fruit(x,h+7.1,1.6,i+3);}
-  for(let j=0;j<5;j++)box(0,.18+j*.53,6.2-j*.54,37-j*.34,.45,4.3,'pave');
+  for(let j=0;j<5;j++)box(0,.18+j*.53,8.45-j*.83,43-j*.34,.54,6.2,'pave');
  }
+ // Steps across the principal entrance, above the octagonal paving.
+ for(let j=0;j<4;j++)box(-10.8,.26+j*.44,37.5-j*1.07,49-j*1.2,.50,4.8,'pave');
  for(const [cx,cz,rotation,style] of [[-9,23,0,'nativity'],[-9,-23,Math.PI,'passion'],[36,0,Math.PI/2,'glory']]){
   local(cx,cz,rotation,()=>{
    [-15.8,-5.4,5.4,15.8].forEach((x,i)=>apostle(x,-2.1,(style==='glory'?99:style==='passion'?94:91)+(i===1||i===2?7:0),i+(style==='passion'?1:0),style==='nativity'?'ochre':'sand'));
@@ -257,10 +306,11 @@ export function buildBasilica(){
  }
  // Crossing drum ties the six lanterns into the nave.
  profile(-9,0,[[20,13.7],[34,13.7],[42,12],[48,10.2]],'honey',24);
- lantern(-9,0,155,8.65,'cross');lantern(-29.4,0,123,6.42,'star');
- for(const [i,[dx,dz]] of [[-9,9],[9,9],[9,-9],[-9,-9]].entries())lantern(-9+dx,dz,119,4.78,['angel','lion','ox','eagle'][i]);
+ lantern(-9,0,155,10.5,'cross');lantern(-29.4,0,128,7.05,'star');
+ for(const [i,[dx,dz]] of [[-9,9],[9,9],[9,-9],[-9,-9]].entries())lantern(-9+dx,dz,117,5.35,['angel','lion','ox','eagle'][i]);
  for(const [name,data] of pieces){
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(data.pos,3));geometry.setAttribute('normal',new T.Float32BufferAttribute(data.norm,3));geometry.setIndex(data.idx);
+  if(!['base','brass','pave'].includes(name))geometry.scale(1.20,1,1.20);
   const metal=name==='brass',glaze=['jade','white','ruby','amber','blue','glass'].includes(name);
   const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({name,color:colors[name],roughness:metal?.37:glaze?.43:.87,metalness:metal?.55:glaze?.10:0}));
   mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
@@ -277,8 +327,8 @@ function atlasGeometry(mesh){
  surface.deleteAttribute('normal');
  const joined=mergeVertices(surface,1e-5);
  const indices=Uint32Array.from(joined.index.array),positions=joined.attributes.position;
- const tolerance=.40/MeshoptSimplifier.getScale(positions.array,3);
- const [reduced]=MeshoptSimplifier.simplify(indices,positions.array,3,3*Math.floor(indices.length*.14/3),tolerance);
+ const tolerance=(['trim','carving'].includes(mesh.name)?.17:.34)/MeshoptSimplifier.getScale(positions.array,3);
+ const [reduced]=MeshoptSimplifier.simplify(indices,positions.array,3,3*Math.floor(indices.length*.129/3),tolerance);
  const originalFaces=new Float32Array(indices.length);
  const corners=Array.from({length:positions.count},()=>[]);
  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
@@ -318,7 +368,7 @@ function atlasGeometry(mesh){
 
 export async function createSagradaCollectible({palette,getParts}){
  await MeshoptSimplifier.ready;
- return {spain:{title:'Sagrada Família',build(){
+ return {spain:{bake:true,view:{yaw:-.39,pitch:.24},title:'Sagrada Família',build(){
   for(const mesh of buildBasilica().children){
    const key='sagrada-'+mesh.name, material=mesh.material;
    palette[key]={color:'#'+material.color.getHexString(),metal:material.metalness,rough:material.roughness};

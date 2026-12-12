@@ -33,7 +33,24 @@ const labels=[];
 const countryLabels=window.AtlasLabels.createCountryLabels(map,{allows:country=>window.AtlasDev.allows(country)});
 let labelFrame;
 const sourceFor=r=>r.feature.properties.parentCity?'city-districts':r.feature.properties.level==='province'?'provinces':isPrefectureLevel(r.feature.properties)?'prefectures':'others';
-function setRegionState(region,state){if(region.feature.geometry){const source=sourceFor(region);for(const id of [source,source+'-selection-edges'])window.AtlasMotion.setFeatureState(map,{source:id,id:region.feature.properties.adcode},state);}}
+// Selection strokes are separate high-resolution files. Their layers start
+// empty. Fetch only the level that first needs an outline, including quizzes.
+// Key by source instance so leaving and revisiting China loads the new source.
+const requestedEdges=new WeakSet();
+function setRegionState(region,state){
+ if(!region.feature.geometry)return;
+ const source=sourceFor(region),edge=source+'-selection-edges';
+ if(source!=='city-districts'&&(state.selected||state.quizTarget||state.quizCorrect||state.quizWrong)){
+  const target=map.getSource(edge);
+  if(target&&!requestedEdges.has(target)){
+   requestedEdges.add(target);
+   window.AtlasChinaMobile.setSourceData(map,edge,window.AtlasChinaMobile.mobileChinaUrl(edge)).catch(error=>{
+    requestedEdges.delete(target);console.warn('Selection outline unavailable',edge,error);
+   });
+  }
+ }
+ for(const id of [source,edge])window.AtlasMotion.setFeatureState(map,{source:id,id:region.feature.properties.adcode},state);
+}
 function layerVisible(id,visible){const value=visible?'visible':'none';for(const key of [id,id+'-repaired'])if(map.getLayer(key)&&mapScene.baseVisibility(key)!==value)map.setLayoutProperty(key,'visibility',value);}
 function syncCountryFills(){
   for(const id of ['province-fill','province-fragment-fill'])layerVisible(id,atlasMode==='china'&&chinaReady&&!countrySwitching&&!chinaHistory?.replacesLand);
@@ -72,9 +89,18 @@ const quiz={active:false,round:null,pool:[],saved:null,highlighted:[],reviewLaye
 let failedCountry=null,recoveringCountry=false,chinaReady=false,chinaLoading,countrySwitching=false,countryEpoch=0,requestedCountry,countryPreparation,countryLoadFailed=false;
 // Keep all county search records; load boundary geometry for the selected area.
 let chinaCounties=false,chinaCountiesLoading=null,chinaArticles;
-function loadChinaCounties(){
+function chinaComparisonLayers(){
+ const seen=new Set();
+ return [...provinceLayers.values(),...regionByCode.values()].filter(layer=>{
+  const code=layer.feature.properties.adcode;
+  if(seen.has(code))return false;
+  seen.add(code);return true;
+ });
+}
+const chinaCountyRecords=()=>Promise.all([json('data/china-counties-regions.json'),json('data/china-county-names.json'),json('data/taiwan-townships/index.json')]);
+function loadChinaCounties(records){
  return chinaCountiesLoading??=(async()=>{
-  const [regions,names,taiwan]=await Promise.all([json('data/china-counties-regions.json'),json('data/china-county-names.json'),json('data/taiwan-townships/index.json')]);
+  const [regions,names,taiwan]=await (records||chinaCountyRecords());
   regions.districts.push(...taiwan.districts);Object.assign(names.regions,taiwan.names);
   Object.assign(regionNames,names.regions);Object.assign(chinaArticles.regions,names.articles);
   // The five-city districts leave the index; the counties (the five cities' refined ones among them) take their place.
@@ -84,7 +110,7 @@ function loadChinaCounties(){
   districtCities=new Set(regions.districts.map(f=>f.properties.parentCity));
   for(const f of regions.districts){const code=f.properties.parentCity;if(!detailLayers.has(code))detailLayers.set(code,[]);detailLayers.get(code).push(bindRegion(f,f.properties.provinceCode));}
   if(selectedCode&&regionByCode.get(selectedCode))selected.layer=regionByCode.get(selectedCode);
-  comparison.register('china',{regions:[...provinceLayers.values(),...regionByCode.values()].filter((l,i,a)=>a.findIndex(x=>x.feature.properties.adcode===l.feature.properties.adcode)===i),name:englishName,kind,provincePopulation,regionPopulation});
+  comparison.register('china',{regions:chinaComparisonLayers(),name:englishName,kind,provincePopulation,regionPopulation});
   chinaCounties=true;chinaSearch=null;syncLayers();
  })().catch(error=>{chinaCountiesLoading=null;throw error;});
 }
@@ -431,6 +457,7 @@ async function changeAtlas(next,animate=true,flight=false,focus=null){
  try{
   if(previous==='china'&&next!=='china')chinaHistory?.leave();
   const collection={europe,'southern-africa':southernAfrica}[registry.countries[next]?.adapter];
+  // Shared land and borders cover other countries until their adapter is needed.
   if(collection)await collection.ensure(next);
   else if(portalLoader&&portalLoader.status(next)!=='unloaded')await portalLoader.ensure(next);
   if(epoch!==countryEpoch)return false;
@@ -568,8 +595,8 @@ function pickedRegion(point){
 function countryAt(point){
  const countries=Object.fromEntries(registry.ids.flatMap(id=>registry.countries[id].hitLayers.map(layer=>[layer,id])));
  const hits=window.AtlasMotion.queryRegions(map,point,{layers:Object.keys(countries)}).map(f=>({country:countries[f.layer.id],region:f.properties.region,bounds:f.properties.bounds}));
- if(mapScene.overview&&map.getLayer('globe-overview-land'))for(const f of map.queryRenderedFeatures(point,{layers:['globe-overview-land']})){const id=f.properties.country;if(id&&registry.countries[id]&&window.AtlasDev.allows(id))hits.push({country:id,region:f.properties.region,bounds:f.properties.bounds});}
- // On phones the shared land layer is the hit target until a country is opened.
+ if((mapScene.overview||!map.getLayer('world-land'))&&map.getLayer('globe-overview-land'))for(const f of map.queryRenderedFeatures(point,{layers:['globe-overview-land']})){const id=f.properties.country;if(id&&registry.countries[id]&&window.AtlasDev.allows(id))hits.push({country:id,region:f.properties.region,bounds:f.properties.bounds});}
+ // Shared land is the hit target until a country is opened.
  if(map.getLayer('world-land'))for(const f of map.queryRenderedFeatures(point,{layers:['world-land']})){const id=f.properties.country;if(id&&registry.countries[id]&&window.AtlasDev.allows(id))hits.push({country:id,region:f.properties.region,bounds:f.properties.bounds});}
  const detail=modernContext?.hit(point);if(detail)hits.push(detail);
  const polar=window.AtlasAntarcticCap?.hit(point);if(polar)hits.push(polar);
@@ -593,12 +620,12 @@ async function loadChina(){
  if(chinaReady)return;if(chinaLoading)return chinaLoading;
  chinaLoading=(async()=>{
   // Index exact sources once on every device; county geometry loads by selected area.
-  const [china,m,names,administration,population,districtNames,articles,landmarks,provincePop]=await Promise.all([(window.AtlasEntry.takeEarly('chinaRegions')||fetch('data/china-regions.json')).then(r=>{if(!r.ok)throw new Error(`China regions: ${r.status}`);return r.json();}),json('data/manifest.json'),json('data/region-names.json'),json('data/xinjiang-administration.json'),json('data/region-population.json'),json('data/city-district-names.json'),json('data/region-articles.json'),json('data/landmarks.json'),json('data/province-population.json')]);manifest=m;regionNames={...names.regions,...districtNames.regions};chinaArticles=articles;xinjiangAdministration=administration;regionPopulation=population;provincePopulation=provincePop;explorer=window.AtlasExplore.createExplorer(articles,landmarks);
+  const [china,m,names,administration,population,districtNames,articles,landmarks,provincePop]=await Promise.all([(window.AtlasEntry.takeEarly('chinaRegions')||fetch('data/china-regions.json')).then(r=>{if(!r.ok)throw new Error(`China regions: ${r.status}`);return r.json();}),json('data/manifest.json'),json('data/region-names.json'),json('data/xinjiang-administration.json'),json('data/region-population.json'),json('data/city-district-names.json'),json('data/region-articles.json'),json('data/landmarks.json'),provincePopulation||json('data/province-population.json')]);manifest=m;regionNames={...names.regions,...districtNames.regions};chinaArticles=articles;xinjiangAdministration=administration;regionPopulation=population;provincePopulation=provincePop;explorer=window.AtlasExplore.createExplorer(articles,landmarks);
   $('retrieved').textContent=new Date(m.retrieved).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
   provinceFeatures=china.provinces;
   const chinaSource=async(id,options)=>{
    addSource(id,window.AtlasChinaMobile.emptyCollection(),options);
-   if(!id.startsWith('city-district'))await window.AtlasChinaMobile.setSourceData(map,id,window.AtlasChinaMobile.mobileChinaUrl(id));
+   if(!id.startsWith('city-district')&&!id.endsWith('-selection-edges'))await window.AtlasChinaMobile.setSourceData(map,id,window.AtlasChinaMobile.mobileChinaUrl(id));
   };
   // The two repaired fills use unsimplified triangles. Other regions use
   // subpixel tile simplification, retaining every original source coordinate.
@@ -607,6 +634,8 @@ async function loadChina(){
    ...china.boundaries.map(name=>[name+'-boundaries',window.AtlasLines.lineSourceOptions]),
    ...['provinces','prefectures','others'].map(name=>[name+'-selection-edges',window.AtlasLines.lineSourceOptions])
   ];
+  // Fetch the search index during geometry indexing instead of after it.
+  const countyRecords=chinaCountyRecords();countyRecords.catch(()=>{});
   // Match indexing concurrency to the available workers and keep phone memory bounded.
   async function indexSources(){for(let next;(next=sources.shift());)await chinaSource(...next);}
   await Promise.all(lowMemory?[indexSources()]:[indexSources(),indexSources()]);
@@ -632,11 +661,11 @@ async function loadChina(){
   placeTools??=window.AtlasPlaceTools.createPlaceTools({get:code=>{const layer=regionByCode.get(Number(code))||regionByCode.get(code);return layer?{name:bilingualName(layer.feature.properties)}:null;},select:code=>{const layer=regionByCode.get(Number(code))||regionByCode.get(code);if(layer)selectRegion(layer,layer.feature.properties.provinceCode||layer.feature.properties.adcode);},controls,shareUrl:()=>{const url=new URL(location.href);url.hash=viewHash(captureView());return url;}});
   waterDisplay=window.AtlasWater.createWaterDisplay(map,{mode:()=>atlasMode,quiz:()=>quiz.active,load:()=>json('data/major-water.bin')});
   for(const id of ['water-layer'])if($(id).checked)$(id).dispatchEvent(new Event('change'));
-  comparison.register('china',{regions:[...provinceLayers.values(),...regionByCode.values()].filter((l,i,a)=>a.findIndex(x=>x.feature.properties.adcode===l.feature.properties.adcode)===i),name:englishName,kind,provincePopulation,regionPopulation});
+  comparison.register('china',{regions:chinaComparisonLayers(),name:englishName,kind,provincePopulation,regionPopulation});
   $('compare-open').onclick=()=>comparison.open();$('compare-place').onclick=()=>comparison.open(selected?.layer.feature.properties.adcode);
   chinaCountyScope=window.AtlasChinaMobile.createCountyScope(map,{changed:()=>{syncDistrictLayers();updateLabels();}});
   chinaReady=true;initQuiz();syncLayers();
-  await loadChinaCounties();
+  await loadChinaCounties(countyRecords);
   for(const f of provinceFeatures)setRegionState(provinceLayers.get(f.properties.adcode),{inactive:atlasMode!=='china'});
   syncCountryFills();syncLayers();
  })().catch(error=>{chinaLoading=null;throw error;});return chinaLoading;
@@ -656,8 +685,8 @@ async function init(){try{
  // the other countries load after that view (map-scene.mjs keeps each layer in its role's band).
  const land=await worldLand;
  const overview=await land.addOverview(map);
- if(overview && map.getZoom()<7){
-  if(overviewEntry)await land.addPoleCap(map);
+ if(overviewEntry && overview && map.getZoom()<7){
+  await land.addPoleCap(map);
   const reveal=()=>{
    if(!map.isSourceLoaded('globe-overview-land')||!map.isSourceLoaded('globe-overview-borders'))return;
    map.off('render',reveal);
@@ -674,7 +703,7 @@ async function init(){try{
   await Promise.all([land.addOverview(map),land.addPoleCap(map)]);
   addSatelliteDisplay();allReady=true;await showFirstView();
  }
- await land.addWorldLand(map,{deferBorderPreviews:overviewEntry});
+ await land.addWorldLand(map,{deferBorderPreviews:overviewEntry,changed:syncContextAppearance});
  modernContext=land.createModernContext(map,{registry,active:()=>atlasMode,excludes:replacedContexts,
   allowed:id=>window.AtlasDev.allows(id),changed:syncContextAppearance});
  provincePopulation=await population;
@@ -696,12 +725,6 @@ async function init(){try{
   else if(window.AtlasEntry.current==='china'){await showFirstView();preloadLater();await addRegions(capitals);}
   else{preloadLater();await addRegions(capitals);await showFirstView();}
   if(overviewEntry)(await worldLand).addBorderPreviews(map).then(()=>syncPortals(atlasMode)).catch(e=>console.warn('Border previews',e));
-  // Desktop's shared frontier previews also carry borders owned by neighbouring
-  // countries (including the Spanish enclaves beside Morocco). Subdivision
-  // geometry remains scoped to the active parent.
-  if(!lowMemory){
-   europe.ensure().then(()=>{europe.syncDeveloper();syncPortals(atlasMode);}).catch(e=>console.warn(e));
-  }
 }catch(e){console.error(e);$('map-loading').hidden=true;$('status').textContent='Map could not load';$('load-error').hidden=false;finishAtlases();}}
 function addSatelliteDisplay(){
 
@@ -734,7 +757,7 @@ async function showFirstView(){
  const requestedCountry=window.AtlasEntry.current,requestedHistoryHash=/^#russia\/history=/.test(location.hash)?location.hash:null;
  let linked;controls();if(requestedCountry&&requestedCountry!=='china')await changeAtlas(requestedCountry,false);else if(!window.AtlasView.fromHash(location.hash))linked=await followPlaceLink();
  if(!map.loaded())await new Promise(resolve=>map.once('idle',resolve));
- // Region colour data is awaited only when a colour metric is chosen; with none it arrives in the background.
+ // Only a selected color metric needs the full regional dataset.
  const colors=window.AtlasRegionColorController?.setCountry(atlasMode);if(window.AtlasRegionColorController?.getMetric()!=='none')await colors;
  setupViewControls();let restored=linked||await restoreView();if(requestedHistoryHash){history.replaceState(null,'',requestedHistoryHash);await followPlaceLink();restored=true;}syncGlobe();
  atlasStarting=false;window.AtlasEntry.ready();
@@ -784,7 +807,7 @@ async function addRegions(capitals){
   europe=window.AtlasEurope.createEurope(map,archipelagoHost);if(europe.handles(window.AtlasEntry.current))await step('Europe',()=>europe.ensure(window.AtlasEntry.current));
   await step('Capitals',async()=>{capitalDisplay=window.AtlasCapitals.createCapitalDisplay(map,{mode:()=>historyActive()&&chinaHistory.hasHistoricalCities?'roc-history':atlasMode,quiz:()=>quiz.active},await capitals);});
   window.AtlasDev.mount({eligible:()=>atlasMode==='china'&&!quiz.active&&!countrySwitching&&selected?.layer.feature.properties.adcode===310105});
-  window.addEventListener('atlas-developer-change',async()=>{southernAfrica?.syncDeveloper();if(!lowMemory)await europe.ensure();europe.syncDeveloper();syncPortals(atlasMode);for(const atlas of Object.values(atlases))atlas.syncDeveloper?.();if(!window.AtlasDev.allows(atlasMode))await changeAtlas(registry.fallback,false);});
+  window.addEventListener('atlas-developer-change',async()=>{southernAfrica?.syncDeveloper();europe.syncDeveloper();syncPortals(atlasMode);for(const atlas of Object.values(atlases))atlas.syncDeveloper?.();if(!window.AtlasDev.allows(atlasMode))await changeAtlas(registry.fallback,false);});
   atlasesReady=true;finishAtlases();
 }
 let viewSaveTimer,viewControlsReady=false;

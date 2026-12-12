@@ -3,10 +3,14 @@ html[data-color-mode=dark] :is(dialog,.sidebar,.site-header,.settings-content,.c
 html[data-color-mode=dark] :is(input,select,textarea,.name-entry input,.quiz-country-search input,.map-mode,.map-selection,.map-breadcrumb button,.globe-toggle,.maplibregl-ctrl-group,.quiz-feedback,.name-place,.quiz-review button,.quiet-button,.discovery-card,.quiz-stat,.quiz-personal-best,.quiz-mode-surface,.quiz-country-card,.quiz-view-tabs,.quiz-collection-tabs,.select-picker-menu,.select-picker-button){background:#202d38;color:var(--ink);border-color:var(--line)}
 html[data-color-mode=dark] :is(.country-option,.search-result,.quiz-country-back,.settings-footer button,.sidebar-footer button){color:var(--ink)}
 html[data-color-mode=dark] :is(.search-results,[id$="-search-results"],.country-search-results,.select-options){background:#202d38;border-color:var(--line)}
+/* Individual tiles define daylight colors, even inside the night menu. */
+html[data-color-mode=dark] .country-menu .country-option[data-atlas]{--ink:#e8e5df;--muted:#b5c2cd;--line:#465865;--red:#efad96;--title-accent:#efad96;--gold:#edc57e}
+html[data-color-mode=dark] .country-menu .country-option .country-option-title>span{color:#c0d0de}
+html[data-color-mode=dark] .country-menu .country-option .country-option-title>.title-english{color:#e8e5df}
 html[data-color-mode=dark] :is(.country-option:hover,.search-result:hover,.keyboard-active,.quiz-mode-choice:has(input:checked) .quiz-mode-surface,.quiz-view-tabs [aria-pressed=true]){background:#334450;color:#fff}
 html[data-color-mode=dark] :is(.quiz-primary,.account-primary,.map-mode button[aria-pressed=true]){background:var(--red);color:#17212a;border-color:var(--red)}
 html[data-color-mode=dark] :is(.quiz-country-hero,.quiz-card-art){background:linear-gradient(120deg,#293744,#1b2630);border-color:var(--line)}
-html[data-color-mode=dark] :is(.korea-marker,.map-label,.country-label,.region-label,.place-label){color:#e7e2d8;text-shadow:0 1px 2px #101820,1px 0 2px #101820,-1px 0 2px #101820}
+html[data-color-mode=dark] .map-shell :is(.korea-marker,.map-label,.country-label,.region-label,.place-label,.province-label,.settlement-label,.province-label small,.settlement-label small){color:#e7e2d8;text-shadow:0 1px 2px #101820,1px 0 2px #101820,-1px 0 2px #101820}
 html[data-color-mode=dark] :is(.name-secondary,.quiz-note,.quiz-instruction,.quiz-card-divisions,.quiz-record-note){color:#afbbc5}
 html[data-color-mode=dark] :is(.maplibregl-ctrl-attrib,.maplibregl-ctrl-attrib a){background:#17212ae8;color:#c1c9d1}
 html[data-color-mode=dark] .maplibregl-ctrl-icon{filter:invert(.85)}

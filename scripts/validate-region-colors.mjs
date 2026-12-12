@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import {countryColorData,colorLayerProfile} from '../dist/region-color-data.mjs';
+import {colorOptions} from '../dist/region-color-options.mjs';
+import {countryColorData,colorLayerProfile,colorMetrics} from '../dist/region-color-data.mjs';
 import {comparisonRecords,metricScale,shadeExpression,shadePalette,missingColor,createRegionColors} from '../dist/region-colors.mjs';
 import {validate,hashFor,fromHash} from '../dist/view-state.mjs';
 const datasets=Object.fromEntries(Object.keys(countryColorData).map(country=>[country,JSON.parse(fs.readFileSync('dist/data/region-colors/'+country+'.json'))]));
@@ -17,6 +18,13 @@ Object.assign(counts,{palestine:2,liechtenstein:11,andorra:7,'south-sudan':10,ni
 for(const country of ['lebanon','kuwait','israel','malta','burkina-faso','micronesia','marshall-islands','palau','nauru','kiribati','tuvalu','tonga','samoa','fiji','seychelles','mauritius','comoros','sao-tome-principe','cabo-verde','gabon','equatorial-guinea','cameroon','benin','togo','ghana','ivory-coast','liberia','sierra-leone','guinea','guinea-bissau','gambia','senegal','mauritania','algeria','tunisia','libya','sudan','djibouti','eritrea','egypt','burundi','ethiopia'])counts[country]=0;
 Object.assign(counts,{israel:6,malta:68,mauritius:12,ghana:16,montenegro:25});
 for(const [country,data]of Object.entries(datasets)){
+ const menu={};
+ for(const metric of colorMetrics){
+  const first=metricScale(data,metric);
+  if(first||metricScale(data,metric,2)||metricScale(data,metric,3))menu[metric]=!!first?.constant;
+ }
+ assert.deepEqual(colorOptions[country],menu,country+' color menu is stale. Run prepare-region-colors.mjs --options-only');
+
  assert.equal(comparisonRecords(data,1).length,counts[country],country+' first-level comparison units');assert.equal(new Set(data.records.map(r=>r.id)).size,data.records.length);
  for(const r of data.records)for(const [key,m]of Object.entries(r.metrics)){assert(Number.isFinite(m.value)&&m.value>=0,country+' '+r.id+' '+key);assert(m.sourceUrl,'Traceable metric source');if(key.startsWith('gdp'))assert.equal(m.unit,'USD','Economic values must share a currency');}
  if(!data.records.length){for(const key of ['population','populationDensity','gdp','gdpPerCapita'])assert.equal(metricScale(data,key),null,country+' has no invented comparison values');continue;}
@@ -58,7 +66,9 @@ const pending=new Map();globalThis.fetch=url=>new Promise(resolve=>pending.set(u
 let level=1;const colors=createRegionColors(fakeMap,{getLevel:()=>level});
 assert.doesNotThrow(()=>listeners.get('change')({target:document}),'Page-level view-change events are safe');
 assert.doesNotThrow(()=>listeners.get('change')({target:null}),'Non-element change targets are safe');
-add('brazil-first-fill');add('russia-portal-fill');const start=colors.setCountry('brazil');pending.get('brazil')(datasets.brazil);await start;colors.setMetric('gdp');const expression=layers.get('brazil-first-fill').paint['fill-color'];assert(Array.isArray(expression));assert.equal(layers.get('russia-portal-fill').paint['fill-color'],'#fff');
+add('brazil-first-fill');add('russia-portal-fill');await colors.setCountry('brazil');
+assert(!pending.has('brazil'),'The default view needs no regional metrics');
+const start=colors.setMetric('gdp');pending.get('brazil')(datasets.brazil);await start;const expression=layers.get('brazil-first-fill').paint['fill-color'];assert(Array.isArray(expression));assert.equal(layers.get('russia-portal-fill').paint['fill-color'],'#fff');
 const before=paints.length;colors.sync();assert.equal(paints.length,before,'Style-data feedback settles without repaint loops');
 fakeMap.setPaintProperty('brazil-first-fill','fill-opacity',.25);colors.sync();assert.equal(layers.get('brazil-first-fill').paint['fill-opacity'],.25,'Satellite opacity is preserved');
 colors.setMetric('none');assert.equal(layers.get('brazil-first-fill').paint['fill-color'],'#fff');assert.equal(layers.get('brazil-first-fill').paint['fill-opacity'],.25);
