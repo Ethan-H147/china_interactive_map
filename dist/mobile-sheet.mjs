@@ -31,8 +31,14 @@ function heights() {
   // A quiz hides the header; its close button then marks the top of the free space.
   const header = document.querySelector('.site-header'), top = header?.getClientRects().length ? header : document.querySelector('.map-top');
   const room = screenHeight() - keyboard, headerBottom = top?.getBoundingClientRect().bottom ?? 60;
-  const full = Math.max(80, room - headerBottom - 12);
-  return {peek: Math.min(peek, full), half: Math.min(full, Math.max(peek, Math.round(room * .48))), full};
+  const full = Math.max(80, Math.floor(room - headerBottom - 10));
+  // Reserve a usable map even for a multiline quiz answer on a short phone.
+  // Overflow stays scrollable and dragging the handle still reveals the full panel.
+  const tucked = quiz && !keyboard ? Math.min(peek, Math.round(room * .54)) : peek;
+  // A half panel needs room below the tabs for at least one row of content.
+  const short = room <= 540 && root.clientWidth >= 540;
+  const half = Math.max(Math.round(room * (short ? .44 : .48)), tucked + (quiz ? 48 : short ? 70 : 112));
+  return {peek: Math.min(tucked, full), half: Math.min(full, half), full};
 }
 function ensureHandle(aside) {
   if (!aside || aside.querySelector(':scope > .sheet-handle')) return;
@@ -40,16 +46,27 @@ function ensureHandle(aside) {
   handle.type = 'button'; handle.className = 'sheet-handle';
   aside.prepend(handle);
 }
-// The globe and zoom stack sits above the sheet. Where the map is too short for it below the
-// header row, it drops the lock and fit buttons, then hides, rather than slide under the header.
+// Keep all five tools when the stack fits, otherwise lay them out across
+// the map's bottom edge. Leave room for answer insets and the sources button.
 function fitControls(sheet) {
   const side = document.querySelector('.map-side'), top = document.querySelector('.map-top');
   delete root.dataset.controls;
   if (!side || !query.matches) return;
-  const room = screenHeight() - keyboard - sheet - (parseFloat(getComputedStyle(side).bottom) || 0) - (top?.getBoundingClientRect().bottom ?? 0) - 8;
-  if (side.offsetHeight <= room) return;
+  const space = screenHeight() - keyboard - sheet - (top?.getBoundingClientRect().bottom ?? 0) - 8;
+  const fits = () => side.offsetHeight + (parseFloat(getComputedStyle(side).bottom) || 0) <= space;
+  if (fits()) return;
+  const inset = document.querySelector('.quiz-insets:not([hidden]), #name-map-prompt:not([hidden])');
+  if (!inset?.getClientRects().length && space >= 60) {
+    // Two short columns keep the center of a narrow map clear.
+    if (space >= 154 && root.clientWidth < 540) {
+      root.dataset.controls = 'split';
+      return;
+    }
+    root.dataset.controls = 'row';
+    if (side.offsetWidth + 72 <= root.clientWidth) return;
+  }
   root.dataset.controls = 'compact';
-  if (side.offsetHeight > room) root.dataset.controls = 'none';
+  if (!fits()) root.dataset.controls = 'none';
 }
 function apply(next, px) {
   if (!query.matches) return;
@@ -64,6 +81,7 @@ function apply(next, px) {
   const sheet = px ?? h[next];
   root.style.setProperty('--sheet-height', sheet + 'px');
   fitControls(sheet);
+  if (px === undefined) document.dispatchEvent(new Event('atlas-sheet-snap'));
   if (next === 'peek' && px === undefined) visibleSidebar()?.querySelector('.sidebar[data-quiz-peek] .sidebar-scroll')?.scrollTo(0, 0);
   // A question that wraps differently, or feedback appearing, resizes the tucked sheet.
   for (const el of visibleSidebar()?.querySelectorAll(`.sidebar-scroll :is(${quizParts})`) || []) {
@@ -81,11 +99,12 @@ document.addEventListener('pointerdown', event => {
   if (!query.matches) return;
   const aside = event.target.closest?.('aside.sidebar'), onHandle = !!event.target.closest('.sheet-handle');
   if (!aside || !(onHandle || event.target.closest('.sidebar-tools')) || (!onHandle && event.target.closest('input, button, a, select, label'))) return;
-  drag = {y: event.clientY, start: heights()[state], moved: 0, onHandle, last: event.clientY, time: event.timeStamp, velocity: 0};
+  if (drag || !event.isPrimary || event.button !== 0) return;
+  drag = {pointer: event.pointerId, y: event.clientY, start: heights()[state], moved: 0, onHandle, last: event.clientY, time: event.timeStamp, velocity: 0};
   root.dataset.sheetDragging = '';
 });
 addEventListener('pointermove', event => {
-  if (!drag) return;
+  if (!drag || event.pointerId !== drag.pointer) return;
   // Speed comes from the input events' own timestamps, so a slow device that handles
   // events late still measures a flick at the speed the finger moved.
   const {peek, full} = heights(), now = event.timeStamp;
@@ -93,8 +112,8 @@ addEventListener('pointermove', event => {
   drag.velocity = (drag.last - event.clientY) / Math.max(1, now - drag.time); drag.last = event.clientY; drag.time = now;
   if (drag.moved > 6) apply(state, Math.min(full, Math.max(peek, drag.start + drag.y - event.clientY)));
 });
-addEventListener('pointerup', () => {
-  if (!drag) return;
+addEventListener('pointerup', event => {
+  if (!drag || event.pointerId !== drag.pointer) return;
   const current = drag; drag = null; delete root.dataset.sheetDragging;
   if (current.moved <= 6) { if (current.onHandle) apply(states[(states.indexOf(state) + 1) % states.length]); return; }
   const h = heights(), height = parseFloat(root.style.getPropertyValue('--sheet-height'));
@@ -114,11 +133,16 @@ document.addEventListener('keydown', event => {
   if (!event.repeat) apply(states[(states.indexOf(state) + 1) % states.length]);
 });
 document.addEventListener('keyup', event => { if (query.matches && event.key === ' ' && event.target.closest?.('.sheet-handle')) event.preventDefault(); });
-addEventListener('pointercancel', () => { if (drag) { drag = null; delete root.dataset.sheetDragging; apply(state); } });
+addEventListener('pointercancel', event => { if (drag && event.pointerId === drag.pointer) { drag = null; delete root.dataset.sheetDragging; apply(state); } });
 
 // Search fills the screen; choosing a tab opens the sheet.
 document.addEventListener('focusin', event => { if (query.matches && event.target.matches?.('aside.sidebar .sidebar-tools input')) apply('full'); });
-document.addEventListener('click', event => { if (query.matches && event.target.closest?.('aside.sidebar .panel-tabs button')) atLeast('half'); });
+document.addEventListener('click', event => {
+  const tab = event.target.closest?.('aside.sidebar .panel-tabs button');
+  if (!tab) return;
+  tab.closest('aside').querySelector('.sidebar-scroll')?.scrollTo(0, 0);
+  if (query.matches) atLeast('half');
+});
 
 // Selecting a region opens the sheet to half; clearing it tucks the sheet away.
 const selected = () => { const crumb = document.getElementById('breadcrumb-region'); return !!crumb && !crumb.hidden; };
@@ -183,10 +207,22 @@ function placeHistoricalControl() {
 // The breadcrumb row sits below the header pill, however tall the pill and the
 // status bar make it on a given phone.
 function placeBelowHeader() {
-  const parts = [...document.querySelectorAll('.site-header > *')].map(el => el.getBoundingClientRect()).filter(r => r.height);
-  if (query.matches && parts.length) root.style.setProperty('--header-bottom', Math.round(Math.max(...parts.map(r => r.bottom))) + 'px');
+  const header = document.querySelector('.site-header');
+  if (query.matches && header?.offsetHeight) root.style.setProperty('--header-bottom', Math.ceil(header.getBoundingClientRect().bottom) + 'px');
 }
 new ResizeObserver(placeBelowHeader).observe(document.querySelector('.site-header'));
+// Allow longer country names to use a second line before truncating them.
+const countryTitle = document.getElementById('atlas-title-english');
+if (countryTitle) {
+  const fitTitle = () => {
+    countryTitle.removeAttribute('data-wrap');
+    if (query.matches && countryTitle.scrollWidth > countryTitle.clientWidth + 1)
+      countryTitle.setAttribute('data-wrap', '');
+  };
+  new ResizeObserver(fitTitle).observe(countryTitle.closest('h1'));
+  new MutationObserver(fitTitle).observe(countryTitle, {childList:true,characterData:true,subtree:true});
+  document.fonts?.ready.then(fitTitle);
+}
 // Three or more levels do not fit beside the breadcrumb on a phone: the toggle shows
 // the current level, and tapping it opens the system picker over that button. (Keyboard
 // focus on the button itself still lists every level vertically.)
@@ -203,7 +239,9 @@ levelPicker.addEventListener('change', () => {
 let pickerKey = '';
 function syncLevels() {
   if (!levelToggle) return;
-  const collapse = query.matches && (levels().length > 2 || !document.getElementById('map-view')?.hidden && levels().length > 1);
+  const count = levels().length;
+  const collapse = query.matches && count > 1 && (count > 2 || root.clientWidth < 360 ||
+    selected() || !document.getElementById('map-view')?.hidden);
   levelToggle.toggleAttribute('data-collapsed-levels', collapse);
   if (!collapse) { levelToggle.removeAttribute('data-open'); levelPicker.remove(); pickerKey = ''; return; }
   const list = levels(), current = list.find(b => b.getAttribute('aria-pressed') === 'true');
@@ -227,10 +265,16 @@ document.addEventListener('click', event => {
 }, true);
 document.addEventListener('pointerdown', event => { if (levelToggle?.hasAttribute('data-open') && !event.target.closest('.map-mode')) levelToggle.removeAttribute('data-open'); });
 if (levelToggle) new MutationObserver(syncLevels).observe(document.getElementById('map-selection')||levelToggle, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'aria-pressed', 'data-open']});
+// The native select tracks the actual target, including font and width changes.
+new ResizeObserver(() => {
+  syncLevels();
+  if (query.matches && !drag) fitControls(parseFloat(root.style.getPropertyValue('--sheet-height')) || 0);
+}).observe(document.querySelector('.map-top'));
+if (crumb) new MutationObserver(syncLevels).observe(crumb,{attributes:true,attributeFilter:['hidden']});
 query.addEventListener('change', syncLevels);
 syncLevels();
 
-addEventListener('resize', () => { placeBelowHeader(); apply(state); });
+addEventListener('resize', () => { placeBelowHeader(); syncLevels(); fitKeyboard(); apply(state); });
 
 // The on-screen keyboard lifts only the sheet. The browser would otherwise scroll the whole
 // page up to reveal the focused field, taking the header and map with it.
@@ -239,7 +283,7 @@ function fitKeyboard() {
   const next = query.matches && viewport ? Math.max(0, Math.round(screenHeight() - viewport.height)) : 0;
   // Small differences are browser toolbars settling, not a keyboard.
   const open = next > 120 ? next : 0;
-  if (scrollX || scrollY) scrollTo(0, 0);
+  if (query.matches && (scrollX || scrollY)) scrollTo(0, 0);
   if (open === keyboard) return;
   keyboard = open;
   root.style.setProperty('--keyboard-inset', open + 'px');
@@ -252,7 +296,7 @@ viewport?.addEventListener('scroll', fitKeyboard);
 addEventListener('scroll', () => { if (query.matches && (scrollX || scrollY)) scrollTo(0, 0); });
 query.addEventListener('change', () => {
   if (query.matches) apply(state);
-  else { delete root.dataset.sheet; delete root.dataset.controls; root.style.removeProperty('--sheet-height'); placeHistoricalControl(); }
+  else { drag = null; delete root.dataset.sheetDragging; delete root.dataset.sheet; delete root.dataset.controls; root.style.removeProperty('--sheet-height'); placeHistoricalControl(); }
 });
 if (query.matches) apply('peek');
 
@@ -267,7 +311,11 @@ export function navigationPadding({selection=false}={}) {
   const top = Math.max(header.bottom, controls?.bottom || 0) - map.top + 18;
   const bottom = heights()[selection ? 'half' : 'peek'] + 22;
   const left = header.width ? Math.max(18, header.left - map.left + 6) : 18, right = header.width ? Math.max(18, map.right - header.right + 6) : 18;
-  return {left, right, top:Math.min(top,map.height-bottom-40), bottom:Math.min(bottom,map.height*.6)};
+  // A very short map needs an extra inset for the horizontal tool row.
+  // Flights can start before the sheet settles, so use the target height.
+  const row = map.width < 540 && map.height - bottom - top < 124 ? 46 : 0;
+  const inset = Math.min(bottom + row, map.height*.64);
+  return {left, right, top:Math.max(0,Math.min(top,map.height-inset-40)), bottom:inset};
 }
 export function expand(){if(query.matches)apply('half');}
 // The strip of map left between the top controls and the sheet (with any keyboard under it),

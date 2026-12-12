@@ -33,7 +33,7 @@ class Element{
  set value(v){this._value=String(v);}
  showModal(){this.open=true;}close(){this.open=false;this.events?.close?.();}
 }
-const body=new Element('body');globalThis.document={body,createElement:tag=>new Element(tag)};
+const body=new Element('body');globalThis.document={body,createElement:tag=>new Element(tag),createTextNode:textContent=>({nodeType:3,textContent,children:[]})};
 const flatten=n=>[n,...n.children.flatMap(flatten)],text=n=>[n.textContent,...n.children.map(text)].join(' ');
 let requests=0,release;globalThis.fetch=async()=>{requests++;await new Promise(resolve=>release=resolve);return new Response(fs.readFileSync('dist/data/region-statistics.json'));};
 const comparison=createComparison();assert.equal(requests,0,'Creating comparison downloads no statistics or geometry');assert.equal(comparison.open(undefined,'japan'),false,'Unloaded countries are not implicitly fetched');

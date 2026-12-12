@@ -131,7 +131,17 @@ export function mountQuizDashboard(container,{play}){
   }
   $('[data-history-more]').hidden=!user||!data.nextCursor;$('[data-history-more]').disabled=loadingMore;
  }
- for(const tab of container.querySelectorAll('[data-quiz-view]'))tab.onclick=()=>{view=tab.dataset.quizView;render();top();};
+ for(const tab of container.querySelectorAll('[data-quiz-view]'))tab.onclick=()=>{
+  view=tab.dataset.quizView;
+  render();
+  top();
+  // On phones, reveal the chosen page below the sticky account heading.
+  const dialog=container.closest('dialog'),tabs=tab.closest('.quiz-view-tabs');
+  if(dialog&&tabs&&matchMedia('(max-width:760px)').matches){
+   const heading=dialog.querySelector('.account-heading');
+   dialog.scrollTop=Math.max(0,tabs.getBoundingClientRect().top-(heading||dialog).getBoundingClientRect().top-(heading?.offsetHeight||0));
+  }
+ };
  for(const tab of container.querySelectorAll('[data-collection-tab]'))tab.onclick=()=>{shelf=tab.dataset.collectionTab;render();};
  $('[data-pin-country]').onclick=()=>togglePin(country);
  $('[data-country-back]').onclick=()=>{detail=false;render();const dialog=container.closest('dialog');if(dialog)dialog.scrollTop=libraryScroll;cards.get(country)?.card.focus({preventScroll:true});};

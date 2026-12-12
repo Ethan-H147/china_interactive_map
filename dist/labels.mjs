@@ -41,6 +41,45 @@ let language='both',measure;const widths=new Map();
 function textWidth(font,text){const key=font+'|'+text;let width=widths.get(key);if(width===undefined){measure.font=font;width=measure.measureText(text).width;widths.set(key,width);}return width;}
 export function getLanguage(){return language;}
 export function setLanguage(value){language=['en','local','both'].includes(value)?value:'both';document.querySelectorAll('[data-label-language]').forEach(el=>el.value=language);}
+// Country anchors and detail labels arrive in separate batches. Reuse their
+// projected boxes so phone labels can yield to local names without DOM reads.
+const contextLabels=new WeakMap();
+// The canvas stays full height while the phone sheet moves. Recheck projected
+// labels after each snap, without measuring every text node or redrawing the map.
+const screenLabels=new Map();
+let labelFrame=0;
+function checkScreenLabels(){
+ if(!screenLabels.size||labelFrame)return;
+ labelFrame=requestAnimationFrame(()=>{
+  labelFrame=0;
+  const mobile=document.documentElement.hasAttribute('data-sheet');
+  const edge=mobile?document.querySelector('.map-shell')?.getBoundingClientRect().bottom:Infinity;
+  const boxes=mobile?[...document.querySelectorAll('.map-top>*,.map-side button,.atlas-sources')]
+   .filter(node=>node.getClientRects().length).map(node=>node.getBoundingClientRect()):[];
+  for(const [el,{x,y,w,h}] of screenLabels){
+   const covered=mobile&&(y+h/2>edge-4||boxes.some(rect=>
+    x+w/2>rect.left-3&&x-w/2<rect.right+3&&y+h/2>rect.top-3&&y-h/2<rect.bottom+3));
+   el.toggleAttribute('data-under-control',covered);
+  }
+ });
+}
+if(globalThis.document?.addEventListener){
+ document.addEventListener('transitionend',event=>{
+  if(event.propertyName==='bottom'&&event.target.matches('.map-shell'))checkScreenLabels();
+ });
+ document.addEventListener('atlas-sheet-snap',checkScreenLabels);
+}
+function reserveLocalName(map,item){
+ const labels=contextLabels.get(map);
+ if(!labels?.length)return;
+ for(const label of labels){
+  const other=label.item;
+  if(!label.hidden&&Math.abs(item.x-other.x)<(item.w+other.w)/2+8&&Math.abs(item.y-other.y)<(item.h+other.h)/2+6){
+   label.hidden=true;
+   label.element.style.visibility='hidden';
+  }
+ }
+}
 export function render(map,candidates,className){
  if(globalThis.AtlasPerformanceController?.labelsSuppressed||globalThis.AtlasRenderPipeline&&!globalThis.AtlasRenderPipeline.labelsReady)return [];
  const settings=getSettings(),large=settings.labelSize==='large';candidates=candidates.filter(item=>item.countryLabel?settings.countryNames:settings.placeNames);
@@ -63,12 +102,24 @@ export function render(map,candidates,className){
  }).filter(({x,y,w,h,pointX})=>{const {clientWidth:width,clientHeight:height}=map.getContainer();return (Number.isFinite(pointX)?pointX>=0&&pointX<=width:x-w/2>=12&&x+w/2<=width-12)&&y-h/2>=72&&y+h/2<=height-44;}).slice(0,LABEL_CANDIDATE_LIMIT);
  return placeLabels(items,map.getContainer().clientWidth,map.getContainer().clientHeight).map(item=>{
   const el=document.createElement('div');el.dataset.atlasPlace=String(item.id);el.className=item.className||className;if(item.onClick){el.setAttribute('role','button');el.tabIndex=0;el.onclick=e=>{e.stopPropagation();item.onClick();};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();item.onClick();}};}el.classList.toggle('selected-label',!!item.selected);el.textContent=item.lines[0];
+  if(item.countryLabel)contextLabels.get(map)?.push({item,element:el});
+  else reserveLocalName(map,item);
   if(item.lang)el.lang=item.lang;
   for(const line of item.lines.slice(1)){const small=document.createElement('small');small.textContent=line;el.append(small);}
   const marker=new window.maplibregl.Marker({element:el,...(item.pointLabel?{anchor:'top',offset:[0,pointLabelGap]}:{anchor:'center'})}).setLngLat(item.center),pipeline=globalThis.AtlasRenderPipeline;
-  if(!pipeline)return marker.addTo(map);
-  const cancel=pipeline.enqueueLabel(()=>marker.addTo(map)),remove=marker.remove.bind(marker);
-  marker.remove=()=>{cancel();return remove();};return marker;
+  const add=()=>{
+   marker.addTo(map); // MapLibre detaches the marker first, even on its initial add.
+   if(globalThis.document?.documentElement?.hasAttribute('data-sheet')){
+    screenLabels.set(el,item);
+    checkScreenLabels();
+   }
+  };
+  const remove=marker.remove?.bind(marker);
+  let cancel;
+  marker.remove=()=>{screenLabels.delete(el);cancel?.();return remove?.();};
+  if(pipeline)cancel=pipeline.enqueueLabel(add);
+  else add();
+  return marker;
  });
 }
 
@@ -80,6 +131,9 @@ export function countryLabelCandidates(active,allows=()=>true,centerLongitude){
 }
 export function createCountryLabels(map,{allows=()=>true}={}){
  let markers=[];
- const clear=()=>{markers.forEach(marker=>marker.remove());markers=[];};
- return {clear,sync(active,include){clear();const candidates=countryLabelCandidates(active,allows,map.getRenderWorldCopies?.()?map.getCenter().lng:undefined);markers=render(map,include?candidates.filter(include):candidates,'province-label');for(const marker of markers)marker.getElement().dataset.atlasCountryLabel='true';}};
+ const clear=()=>{markers.forEach(marker=>marker.remove());markers=[];contextLabels.delete(map);};
+ return {clear,sync(active,include){
+  clear();
+  if(map.getContainer().clientWidth<=760)contextLabels.set(map,[]);
+  const candidates=countryLabelCandidates(active,allows,map.getRenderWorldCopies?.()?map.getCenter().lng:undefined);markers=render(map,include?candidates.filter(include):candidates,'province-label');for(const marker of markers)marker.getElement().dataset.atlasCountryLabel='true';}};
 }

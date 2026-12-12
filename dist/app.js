@@ -242,6 +242,8 @@ let navigationEpoch=0,navigationCleanup,previewStart;
 function cancelNavigation(){navigationEpoch++;navigationCleanup?.(false);navigationCleanup=null;finishNavigation=null;map.stop();}
 // The latest fit is repeated when the election dock appears or leaves, so the map clears it and then returns to its usual framing.
 let lastNavigation=null;
+// An automatic fit can be repeated after rotation. Respect manual pans and zooms.
+map.on('movestart',event=>{if(event.originalEvent&&lastNavigation)lastNavigation.adjusted=true;});
 window.addEventListener('atlas-map-insets',()=>{if(lastNavigation?.mode===atlasMode&&!quiz.active&&!countrySwitching&&!atlasStarting&&!lastNavigation.options.camera)navigateBounds(lastNavigation.bounds,lastNavigation.options);});
 function countryOverviewBounds(country){
  const home=registry.countries[country]?.home;
@@ -938,6 +940,7 @@ function randomPlace(){
 $('surprise').onclick=()=>atlasMode!=='china'?currentAtlas().random():randomPlace();
 $('home').onclick=()=>atlasMode!=='china'?currentAtlas().home():quiz.active?configureQuiz():reset();$('selection-reset').onclick=reset;$('fit-map').onclick=viewParent;
 function zoomBy(amount){
+  if(lastNavigation)lastNavigation.adjusted=true;
  if(!allReady||countrySwitching)return;
  const minimum=registry.countries[atlasMode]?.freeGlobePan ? .5+Math.log2(Math.cos(map.getCenter().lat*Math.PI/180)):map.getMinZoom(),zoom=Math.max(minimum,Math.min(map.getMaxZoom(),map.getZoom()+amount));
  if(zoom===map.getZoom())return;
@@ -976,7 +979,16 @@ function clearQuizHighlights(){for(const layer of quiz.highlighted)setRegionStat
 function configureQuiz(){return activeChinaQuiz()?.end();}
 function fitQuizScope(){return activeChinaQuiz()?.fit();}
 let previousSize;
-new ResizeObserver(()=>{const size=$('map').getBoundingClientRect();if(previousSize&&previousSize.width===size.width&&previousSize.height===size.height)return;previousSize={width:size.width,height:size.height};map.resize();updateLabels();}).observe($('map'));
+new ResizeObserver(()=>{const size=$('map').getBoundingClientRect();if(previousSize&&previousSize.width===size.width&&previousSize.height===size.height)return;const rotated=previousSize&&Math.min(previousSize.width,size.width)<=760&&
+  (previousSize.width>previousSize.height)!==(size.width>size.height)&&
+  Math.abs(previousSize.width-size.width)>100;
+ previousSize={width:size.width,height:size.height};map.resize();updateLabels();
+ if(rotated&&allReady&&!atlasStarting&&!countrySwitching&&!cameraBusy&&!map.isMoving()&&
+    lastNavigation?.mode===atlasMode&&!lastNavigation.adjusted&&!lastNavigation.options.camera&&
+    !quiz.active&&!activeCountryQuiz()?.active&&!activeChinaQuiz()){
+  navigateBounds(lastNavigation.bounds,{...lastNavigation.options,manual:false},false);
+ }
+}).observe($('map'));
 if(document.modelContext?.registerTool){try{Promise.resolve(document.modelContext.registerTool({name:'navigate_to_province',description:'Select a province, show its details, and zoom to its boundary. Returns when movement finishes.',inputSchema:{type:'object',properties:{adcode:{type:'integer',enum:Object.keys(english).map(Number)}},required:['adcode'],additionalProperties:false},annotations:{readOnlyHint:false,untrustedContentHint:false},execute:async input=>{if(!input||!Number.isInteger(input.adcode)||!Object.hasOwn(english,input.adcode)||!allReady)throw new Error('A loaded province administrative code is required.');if(quiz.active)throw new Error("End the quiz before navigating to a region.");if(cameraBusy)throw new Error('The map is moving. Wait until the current navigation completes.');if(atlasMode!=='china')await changeAtlas('china',false);await selectRegion(provinceLayers.get(input.adcode),input.adcode);return{adcode:input.adcode,name:english[input.adcode]};}})).catch(()=>{});}catch{}}
 showPanel('layers');controls();init();
 

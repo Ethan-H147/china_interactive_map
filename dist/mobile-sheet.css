@@ -4,26 +4,32 @@
    country, while the map canvas itself keeps the full screen and never resizes.
    mobile-sheet.mjs sets --sheet-height and html[data-sheet] (peek | half | full). */
 .sheet-handle { display: none; }
+
 @media (max-width: 760px) {
   :root { --sheet-height: 176px; --sheet-gap: 12px; background: var(--map); }
   body { height: 100dvh; overflow: hidden; background: transparent; }
 
   /* Sits just below the status bar and Dynamic Island rather than a full gap beneath them. */
   .site-header {
-    position: fixed; top: max(8px, calc(env(safe-area-inset-top, 0px) + 2px)); left: calc(var(--sheet-gap) + env(safe-area-inset-left, 0px)); right: calc(var(--sheet-gap) + env(safe-area-inset-right, 0px)); z-index: 600;
-    height: 48px; padding: 0; gap: 10px; border: 0; background: transparent; pointer-events: none;
+    position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: calc(var(--sheet-gap) + env(safe-area-inset-left, 0px)); right: calc(var(--sheet-gap) + env(safe-area-inset-right, 0px)); z-index: 600;
+    height: 48px; min-height: 0; flex-wrap: nowrap; padding: 0; gap: 8px; border: 0; background: transparent; pointer-events: none;
   }
   .site-header > * { pointer-events: auto; }
   .country-menu { left: 0; right: 0; width: auto; max-height: calc(100dvh - var(--country-menu-top, 120px) - env(safe-area-inset-bottom, 0px) - 12px); }
   .site-header h1 {
-    flex: 1; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 18px; gap: 10px; align-items: center;
+    flex: 1; min-width: 0; height: 48px; box-sizing: border-box; padding: 0; gap: 8px; align-items: center;
     border: 1px solid var(--line); border-radius: 24px; background: var(--paper); box-shadow: 0 4px 16px rgba(23, 32, 25, .1);
     overflow: hidden; white-space: nowrap;
   }
-  .site-header h1 .country-switch > span { font-size: 21px !important; letter-spacing: normal !important; line-height: 1.4; }
+  .site-header h1 .country-switch { min-height: 46px; padding: 0 13px; }
+  .site-header h1 .country-switch > span { font-size: clamp(17px, 5.3vw, 21px) !important; letter-spacing: normal !important; line-height: 1.4; }
   /* The pill holds one line: Singapore's Malay and Tamil names stay in the full header and the country menu. */
   .site-header .country-switch :is(.title-malay, .title-tamil) { display: none; }
   .site-header .country-switch-chevron { top: 0; }
+  html body .site-header .country-switch #atlas-title-english[data-wrap] {
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal;
+    overflow:hidden; font-size:15px !important; line-height:1.18;
+  }
   body[data-atlas=singapore] .country-switch-chevron { grid-row: 1; }
   .site-header #atlas-title-local:not(:empty) { display: inline; }
   .site-header .surprise {
@@ -39,14 +45,29 @@
   }
   #map { position: absolute; top: 0; left: 0; right: 0; width: 100%; height: 100dvh; }
   /* Below the header pill wherever it ends (measured by mobile-sheet.mjs). */
-  .map-top { top: calc(var(--header-bottom, 72px) + 8px); left: calc(var(--sheet-gap) + env(safe-area-inset-left, 0px)); right: calc(var(--sheet-gap) + env(safe-area-inset-right, 0px)); }
+  #map [data-under-control] { visibility:hidden; pointer-events:none; }
+  .map-top { align-items: flex-start; gap: 6px; flex-wrap: nowrap; top: calc(var(--header-bottom, 58px) + 8px); left: calc(var(--sheet-gap) + env(safe-area-inset-left, 0px)); right: calc(var(--sheet-gap) + env(safe-area-inset-right, 0px)); }
   /* The breadcrumb reads as one solid pill, so map labels never show through it. */
   .map-breadcrumb {
-    padding: 3px 12px 3px 3px; border: 1px solid #ded4c3; border-radius: 10px;
+    padding: 0 10px 0 0; min-height: 46px; min-width: 0; border: 1px solid var(--line); border-radius: 10px;
     background: var(--paper); box-shadow: 0 3px 12px rgba(73, 60, 35, .08); pointer-events: auto;
   }
   .map-breadcrumb button { border: 0; background: transparent; }
-  .map-breadcrumb:has(#breadcrumb-region[hidden]) { padding-right: 3px; }
+  .map-shell:not([data-quiz=true]) .map-breadcrumb #home {
+    min-height: 44px; min-width: 44px; padding: 0 11px; border-radius: 9px;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 13px;
+  }
+  .map-breadcrumb #breadcrumb-region { min-width: 0; font-size: 12px; }
+  .map-selection { margin-left: auto; max-width: 100%; }
+  .map-selection .map-mode { padding: 0; align-items: stretch; border-color: var(--line); border-radius: 10px; }
+  .map-selection .map-mode button { padding: 0 9px; min-height: 44px; border-radius: 9px; font-size: 12px; }
+  .map-selection .map-mode #mode-lock { width: 44px; margin: 0; border-radius: 0 9px 9px 0; }
+  .map-selection .map-view { width: 46px; height: 46px; border-radius: 10px; }
+  .map-selection .map-mode[data-collapsed-levels]:not([data-open]) button[aria-pressed=true] { border-radius: 9px 0 0 9px; }
+  .map-shell:not([data-quiz=true]) .map-breadcrumb:has(#breadcrumb-region:not([hidden])) { max-width: 100%; }
+  .map-breadcrumb:has(#breadcrumb-region:not([hidden])) #home { max-width: 45%; flex-shrink: 0; }
+  .map-shell:not([data-quiz=true]) .map-breadcrumb:has(#breadcrumb-region[hidden]) { max-width: min(42%, 155px); }
+  .map-breadcrumb:has(#breadcrumb-region[hidden]) { padding-right: 0; }
   /* Three or more levels: show the current one; the full list opens vertically. */
   .map-mode[data-collapsed-levels]:not([data-open]) button[aria-pressed="false"]:not(#mode-lock) { display: none; }
   .map-mode[data-collapsed-levels]:not([data-open]) button[aria-pressed="true"]:not(#mode-lock)::after {
@@ -69,7 +90,7 @@
      blur and brighten the map beneath them, with a light rim and a top highlight. */
   html body .site-header :is(h1, .surprise, .settings-open, .account-open), html body .globe-toggle, html body .map-actions, html body .map-shell[data-quiz=true] #home {
     border: 1px solid rgba(255, 255, 255, .7);
-    background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .02) 50%, rgba(255, 255, 255, .08));
+    background: color-mix(in srgb, var(--paper) 87%, transparent);
     box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -1px 1px rgba(255, 255, 255, .45), inset 0 0 10px rgba(255, 255, 255, .25), 0 0 0 .5px rgba(48, 44, 39, .1), 0 6px 18px rgba(23, 32, 25, .1);
     -webkit-backdrop-filter: blur(5px) saturate(160%); backdrop-filter: blur(5px) saturate(160%);
   }
@@ -111,24 +132,64 @@
   }
   .map-shell[data-quiz=true] #home::after { transform: translate(-50%, -50%) rotate(-45deg); }
   /* A map too short for the whole stack (set by mobile-sheet.mjs). */
-  html[data-controls] .map-actions :is(#zoom-lock, #fit-map) { display: none; }
+  html[data-controls="compact"] .map-actions :is(#zoom-lock, #fit-map) { display: none; }
+  html[data-controls="row"] .map-shell .map-side { flex-direction: row; right: calc(60px + env(safe-area-inset-right,0px)); bottom: 10px; }
+  html[data-controls="row"] .map-actions { flex-direction: row; }
+  html[data-controls="row"] .map-actions button { border-bottom: 0; }
+  html[data-controls="row"] .map-actions button + button { border-left: 1px solid var(--line); }
   html[data-controls="none"] .map-side { display: none; }
+  html[data-controls=split] .map-shell .map-side {
+    display:grid;grid-template-columns:46px 46px;grid-template-rows:repeat(3,46px);
+    justify-content:space-between;gap:4px;bottom:8px;
+    left:calc(var(--sheet-gap) + env(safe-area-inset-left,0px));
+  }
+  html[data-controls=split] .map-actions {display:contents}
+  html[data-controls=split] .map-actions button {
+    width:46px;height:46px;pointer-events:auto;
+    border:1px solid var(--control-line,var(--line));border-radius:50%;
+    background:var(--surface,var(--paper));box-shadow:0 2px 7px #0b192321;
+  }
+  html[data-controls=split] #globe-view {grid-area:1/1}
+  html[data-controls=split] #zoom-lock {grid-area:2/1}
+  html[data-controls=split] #fit-map {grid-area:3/1}
+  html[data-controls=split] #zoom-in {grid-area:1/2}
+  html[data-controls=split] #zoom-out {grid-area:2/2}
+  html[data-controls=split] .map-actions button:hover {background:var(--hover,var(--surface-soft))}
+  html[data-controls=split] #zoom-lock[aria-pressed=true] {background:var(--accent-soft,var(--paper));box-shadow:inset 0 0 0 1px var(--red);color:var(--red)}
   html[data-sheet-dragging] .sidebar, html[data-sheet-dragging] .map-shell,
   html[data-sheet-dragging] .maplibregl-ctrl-bottom-right, html[data-sheet-dragging] .maplibregl-ctrl-bottom-left { transition: none; }
   .sheet-handle {
-    flex: none; display: flex; align-items: center; justify-content: center; width: 100%; height: 26px; padding: 0;
+    flex: none; display: flex; align-items: center; justify-content: center; width: 100%; height: 36px; padding: 0;
     border: 0; background: transparent; cursor: grab; touch-action: none;
   }
-  .sheet-handle::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: #d6cbb6; }
+  .sheet-handle::before { content: ""; width: 46px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 68%, var(--paper)); }
   .sidebar-tools { padding: 0 calc(16px + env(safe-area-inset-right, 0px)) 0 calc(16px + env(safe-area-inset-left, 0px)); touch-action: none; }
   .sidebar-tools input, .sidebar-tools button { touch-action: manipulation; }
-  .panel-tabs { margin-top: 12px; gap: 22px; }
-  .panel-tabs button { min-height: 44px; }
-  .sidebar-scroll { padding: 18px calc(16px + env(safe-area-inset-right, 0px)) 24px calc(16px + env(safe-area-inset-left, 0px)); overflow-y: auto; }
+  :is(#china-sidebar, .sidebar) .sidebar-tools .panel-tabs { flex-wrap: nowrap; margin-top: 6px; gap: clamp(6px, 3vw, 16px); overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+  .sidebar-tools .panel-tabs button { flex: none; min-width: 44px; min-height: 44px; padding: 0 3px; touch-action: pan-x; }
+  .sidebar-tools .panel-tabs button[aria-pressed=true] { border-width: 3px; }
+  .sidebar-tools input, .sidebar input:not([type=checkbox],[type=radio]), .sidebar select,
+  #atlas-settings select, #atlas-account :is(input, select), .atlas-command input, #region-comparison :is(input, select) { font-size: 16px; }
+  .sidebar :is(select, .quiet-button, .search-result, .quiz-text-button, summary), .settings-row, .sidebar .layers label, .sidebar .quiz-toggle { min-height: 44px; }
+  .sidebar summary { padding-block: 12px; }
+  .sidebar :is(.quiz-toggle,.layers label) input[type=checkbox] { height: 20px; width: 20px; flex: none; }
+  .sidebar-scroll { min-height: 0; overscroll-behavior: contain; padding: 18px calc(16px + env(safe-area-inset-right, 0px)) 24px calc(16px + env(safe-area-inset-left, 0px)); overflow-y: auto; }
   html[data-sheet="peek"] .sidebar-scroll { visibility: hidden; }
   /* Credits and links live at the end of the expanded sheet only. */
   html:not([data-sheet="full"]) .sidebar-footer { display: none; }
-  .sidebar-footer { padding: 12px calc(16px + env(safe-area-inset-right, 0px)) 12px calc(16px + env(safe-area-inset-left, 0px)); }
+  html[data-sheet=full] .sidebar:not([hidden]) .sidebar-footer {
+    display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0 12px;
+    padding: 3px calc(16px + env(safe-area-inset-right, 0px)) 3px calc(16px + env(safe-area-inset-left, 0px));
+  }
+  .sidebar .sidebar-footer .atlas-community {grid-column:1/-1;gap:6px}
+  .sidebar .sidebar-footer>details {grid-column:1/-1}
+  .sidebar .sidebar-footer>details summary {min-height:40px}
+  .sidebar .sidebar-footer :is(a, button) { display: flex; align-items: center; text-align: left; min-height: 40px; font-size: 12px; }
+  .sidebar .sidebar-footer :is(button,a):nth-child(even) { justify-content: flex-end; text-align: right; }
+  .maplibregl-control-container .maplibregl-ctrl-attrib.atlas-sources { margin: 0 calc(12px + env(safe-area-inset-right, 0px)) 8px 0; width: 32px; height: 32px; }
+  .atlas-sources.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { width: 32px; height: 32px; font-size: 16px; background: var(--paper); }
+  .atlas-sources.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner { bottom: 36px; max-height: min(300px, calc(100dvh - var(--sheet-height) - 58px)); }
+  html[data-sheet=full] .maplibregl-ctrl-bottom-right, html[data-keyboard] .maplibregl-ctrl-bottom-right { visibility: hidden; }
   /* MapLibre's own corner controls sit inside the full-height canvas. */
   .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { bottom: var(--sheet-height); transition: bottom .28s var(--ease); }
 }
@@ -139,4 +200,174 @@
 /* Native page scaling stays off on touch screens; the map handles its own pinch gesture. */
 @media (any-pointer: coarse) {
   html, body { touch-action: pan-x pan-y; }
+}
+
+/* Keep the header controls legible over pale imagery and busy labels. */
+@media (max-width:760px) {
+  html[data-color-mode=dark] .site-header { background:transparent; }
+  html[data-color-mode=dark] body :is(.site-header h1, .site-header .surprise, .site-header .settings-open, .site-header .account-open, .globe-toggle, .map-actions, .map-shell[data-quiz=true] #home) {
+    border-color:var(--control-line);
+    background:rgb(26 39 50 / .94);
+    box-shadow:inset 0 1px 0 #ffffff12,0 3px 10px #040a1238;
+  }
+  html[data-color-mode=dark] .map-breadcrumb { border-color:var(--control-line); }
+  html[data-color-mode=dark] .map-shell:not([data-quiz=true]) .map-breadcrumb #home {background:transparent;color:var(--ink)}
+  html[data-color-mode=dark] .map-shell[data-quiz=true] .map-breadcrumb {background:none}
+  .map-shell:not([data-quiz=true]) .map-side {bottom:48px}
+  .map-top .map-selection {flex:none;max-width:calc(100% - 76px)}
+  .map-breadcrumb {gap:3px;overflow:hidden}
+  /* Keep the current place readable when the level picker takes half the row. */
+  .map-breadcrumb:has(#breadcrumb-region:not([hidden])) {padding-right:6px}
+  .map-breadcrumb #breadcrumb-region::before {margin-right:4px}
+  .map-breadcrumb #breadcrumb-region .name-secondary {display:none}
+  .map-breadcrumb #breadcrumb-region button {min-height:44px;max-width:45%;padding-inline:3px}
+  .map-shell:not([data-quiz=true]) .map-breadcrumb:has(#breadcrumb-region:not([hidden])) #home {
+    font-size:0; padding:0; display:flex; align-items:center; justify-content:center;
+  }
+  .map-shell:not([data-quiz=true]) .map-breadcrumb:has(#breadcrumb-region:not([hidden])) #home::before {
+    content:"";width:19px;height:19px;background:currentColor;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m2 11 10-8 10 8M5 9v12h5v-7h4v7h5V9' fill='none' stroke='black' stroke-linejoin='round' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  .map-breadcrumb #breadcrumb-region {overflow:hidden;text-overflow:ellipsis}
+  .map-breadcrumb #breadcrumb-region button {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .map-selection .map-mode #mode-lock {flex:none}
+  .map-selection .map-mode button {white-space:nowrap}
+  .map-selection[data-thematic] .map-view {min-width:0}
+  .map-selection .map-mode[data-collapsed-levels][data-open] {max-height:calc(100dvh - var(--header-bottom) - 28px);overflow-y:auto}
+  html[data-map-focus] .map-shell, html[data-map-focus] .maplibregl-ctrl-bottom-right {bottom:0}
+  html[data-map-focus] .map-shell .map-top, html[data-map-focus] .map-shell .map-side {visibility:visible}
+  .sheet-handle:focus-visible {outline-offset:-4px;border-radius:16px}
+  .country-menu .country-option-title > span { overflow-wrap:anywhere; }
+  #atlas-account .account-heading button, .atlas-command header button, .quiz-resume-remove { width:44px; height:44px; }
+  .quiz-view-tabs button, .quiz-collection-tabs button, .account-tabs button, .quiz-country-back { min-height:44px; }
+  .quiz-view-tabs button {min-width:0;gap:4px;padding-inline:4px;overflow-wrap:anywhere}
+  .quiz-collection-tabs {flex-wrap:wrap}
+  .quiz-collection-heading {flex-wrap:wrap;gap:10px}
+  #region-comparison .comparison-head button {
+    min-height:44px; border:1px solid var(--control-line,var(--line)); border-radius:8px;
+    background:var(--surface,var(--paper)); color:var(--ink);
+  }
+  #region-comparison :is(select,input) {border-radius:7px}
+  #atlas-account {--account-bar:61px;overscroll-behavior:contain;scroll-padding-top:var(--account-bar)}
+  #atlas-account .account-heading {position:sticky;top:0;z-index:4;background:var(--paper);padding-block:8px}
+  #atlas-account .account-heading h2 {font-size:24px;line-height:1.15}
+  #atlas-account .quiz-view-tabs {top:var(--account-bar)}
+  #atlas-account :is(.quiz-collection-tabs,.quiz-view-tabs) {border-radius:10px}
+  #atlas-account :is([data-trophy-reset],[data-trophy-back],[data-trophy-download]):not([hidden]) {min-height:44px;display:inline-flex;align-items:center}
+  .sidebar .pronunciation-button {width:44px;height:44px;padding:12px}
+  .sidebar input[type=search] {text-overflow:ellipsis}
+  .sidebar .pronunciation-button svg {width:19px;height:19px}
+  .sidebar-tools [id$=search-results]:not([hidden]) {overscroll-behavior:contain;overflow-y:auto;max-height:min(260px,calc(var(--sheet-height) - 146px))}
+  html[data-keyboard] .sidebar:not([hidden]) .sidebar-footer {display:none}
+  html[data-keyboard] .sidebar .sidebar-tools:has(input[type=search]:focus) .panel-tabs {display:none}
+  html[data-keyboard] .sidebar .sidebar-tools [id$=search-results] {max-height:max(44px,calc(var(--sheet-height) - 100px))}
+  .quiz-dashboard .quiz-trophy-card-body>strong {overflow-wrap:anywhere}
+  .settings-content .settings-row {min-height:44px}
+  #atlas-settings .settings-footer button {min-height:44px}
+  .sidebar[data-quiz-peek] .sidebar-scroll {padding-top:4px}
+  .sidebar[data-quiz-peek] .quiz-progress {gap:5px;line-height:1.35;font-size:12px}
+  .sidebar[data-quiz-peek] .quiz-progress-track {margin:8px 0 12px}
+  .sidebar[data-quiz-peek] :is(.first-quiz-question, #quiz-question) {font-size:clamp(22px,6.3vw,27px);margin:0 0 4px;line-height:1.16}
+  .sidebar[data-quiz-peek] :is([data-q=local], #quiz-question-chinese) {margin:0 0 7px;font-size:18px;line-height:1.3}
+  .sidebar[data-quiz-peek] .quiz-instruction {font-size:13px;margin:0 0 10px}
+  .sidebar[data-quiz-peek] .quiz-feedback {margin:8px 0 10px;padding:9px 12px;overflow-wrap:anywhere}
+  .sidebar[data-quiz-peek] .quiz-answer-row {line-height:1.3;gap:5px}
+  .sidebar[data-quiz-peek] .quiz-answer-row+.quiz-answer-row {margin-top:5px}
+  .sidebar[data-quiz-peek] .name-entry {margin-bottom:8px}
+  .sidebar[data-quiz-peek] .quiz-round-actions {gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sidebar[data-quiz-peek] .quiz-round-actions button {min-width:0;padding:8px;font-size:14px;overflow-wrap:anywhere}
+  .sidebar[data-quiz-peek] .quiz-round-actions button:nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden])) {grid-column:1/-1}
+  .sidebar[data-quiz-peek] [data-q=round]:has(.quiz-feedback:not([hidden])) .quiz-instruction {display:none}
+}
+/* Give each metric a full row above the two values instead of wrapping
+   numbers and row headings into three narrow columns. */
+@media (max-width:480px) {
+  #region-comparison {width:calc(100vw - 20px);max-height:calc(100dvh - 24px);padding:12px;overscroll-behavior:contain}
+  #region-comparison .comparison-head {top:-12px;padding-block:6px}
+  .comparison-output :is(table,thead,tbody,caption) {display:block}
+  .comparison-output tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .comparison-output tr>:first-child {grid-column:1/-1;width:auto}
+  .comparison-output thead tr>:first-child {position:absolute;clip-path:inset(50%);height:1px;padding:0}
+  .comparison-output tbody th[scope=row] {padding:14px 4px 0;border:0;color:var(--muted)}
+  .comparison-output tr>:is(td,th[scope=col]) {padding:10px 4px}
+  .comparison-output :is(small,a) {font-size:13px}
+  .comparison-output a {padding-block:6px}
+}
+@media (max-width:360px) {
+  :root { --sheet-gap:8px; }
+  html .site-header { column-gap:5px; }
+  html body .site-header :is(.account-open, .settings-open, .surprise) { width:44px; height:44px; }
+  .site-header h1 .country-switch {padding-inline:10px}
+  .site-header .country-switch {gap:4px}
+  .map-breadcrumb #breadcrumb-region::before {display:none}
+  .map-breadcrumb #breadcrumb-region .breadcrumb-current:not(:only-child) {display:none}
+  .map-breadcrumb #breadcrumb-region button:has(~ .breadcrumb-current) {max-width:100%}
+  #atlas-account .quiz-stat-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #atlas-account .quiz-stat {display:flex;flex-direction:column;gap:3px;padding:8px 10px}
+  #atlas-account .quiz-stat span {min-height:0}
+  .sidebar-tools .panel-tabs button {font-size:13px;padding-inline:0}
+  .country-group-options {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .quiz-view-tabs [data-history-count],.quiz-view-tabs [data-collection-count] {display:none}
+}
+@media (max-height:540px) {
+  #atlas-settings, #atlas-account {max-height:calc(100dvh - 16px)}
+  #atlas-account {--account-bar:57px}
+  #atlas-account .quiz-view-tabs {position:static}
+  #atlas-settings .settings-heading, #atlas-account .account-heading, #atlas-settings .settings-footer {padding-block:6px}
+  .settings-content {padding-block:12px}
+  .sidebar-tools .panel-tabs {margin-top:4px}
+  .sidebar-scroll {padding-top:10px}
+}
+@media (max-height:540px) and (max-width:760px) {
+  .sidebar-tools .panel-tabs, .sidebar-tools input {min-height:44px}
+  .sheet-handle {height:30px}
+  .sidebar[data-quiz-peek] .quiz-progress-track {margin-block:4px 6px}
+  .sidebar[data-quiz-peek] .quiz-instruction {margin-bottom:5px}
+  .sidebar[data-quiz-peek] :is([data-q=local],#quiz-question-chinese) {font-size:15px}
+}
+@media (min-width:540px) and (max-width:760px) and (max-height:540px) {
+  /* Keep the full-bleed map on short phones. Search and tabs share a single row. */
+  .sidebar:not([data-quiz=true]) .sidebar-tools {display:grid;grid-template-columns:minmax(142px,36%) minmax(0,1fr);align-items:center;gap:14px}
+  :is(#china-sidebar,.sidebar) .sidebar-tools .panel-tabs {margin:0;gap:10px}
+  .sidebar-tools .panel-tabs button {padding:0;font-size:13px}
+  .sidebar .sidebar-tools .search-wrap {min-width:0}
+  .sidebar-tools .search-wrap input {width:100%;min-width:0}
+  .sidebar .sidebar-tools [id$=search-results]:not([hidden]):not(:empty) {grid-column:1/-1;grid-row:2;max-height:calc(var(--sheet-height) - 152px);margin:0}
+  .sidebar:not([data-quiz=true]) .sidebar-tools:has(input[type=search]:focus) {display:block}
+  .sidebar .sidebar-tools:has(input[type=search]:focus) .panel-tabs {display:none}
+  html[data-sheet=full] .sidebar:not([hidden]) .sidebar-footer {display:flex;flex-flow:row nowrap;justify-content:space-between;gap:10px}
+  .sidebar .sidebar-footer .atlas-community {width:auto;gap:16px}
+  .sidebar[data-quiz-peek] .sidebar-scroll {padding-top:0}
+  .sidebar[data-quiz-peek] .quiz-feedback {padding:6px 10px;margin:3px 0 6px}
+  .sidebar[data-quiz-peek] .quiz-answer-row {font-size:14px}
+  .sidebar[data-quiz-peek] [data-q=round]:has(.quiz-feedback:not([hidden]) .quiz-answer-row) :is(.quiz-question-heading,[data-q=local]) {display:none}
+}
+@media (min-width:761px) and (max-height:620px) {
+  /* Wide landscape phones and split windows keep a narrow, scrollable side panel. */
+  html body .site-header {height:calc(60px + env(safe-area-inset-top,0px));min-height:0;padding:env(safe-area-inset-top,0px) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));gap:10px;flex-wrap:nowrap}
+  .site-header h1 {min-width:0;overflow:hidden}
+  html body .site-header h1 .country-switch>span {font-size:23px;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+  .site-header .country-switch {gap:8px}
+  html body .site-header .surprise {font-size:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;gap:0;padding:0}
+  .site-header .account-name {display:none}
+  .workspace {height:calc(100dvh - 60px - env(safe-area-inset-top,0px));grid-template-columns:min(34vw,320px) minmax(0,1fr)}
+  .sidebar {padding:0 0 env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);min-width:0}
+  .sidebar .sidebar-tools {padding:10px 12px 0}
+  :is(#china-sidebar,.sidebar) .sidebar-tools .panel-tabs {display:flex;flex-wrap:nowrap;gap:12px;margin-top:4px;overflow-x:auto;scrollbar-width:none}
+  .sidebar-tools .panel-tabs button {min-height:38px;padding:0;white-space:nowrap}
+  .sidebar .sidebar-scroll {padding:12px;min-height:0;overscroll-behavior:contain}
+  .sidebar .sidebar-footer {padding:6px 12px;gap:4px 10px}
+  .sidebar[data-quiz=true] .sidebar-footer {display:none}
+  .sidebar[data-quiz=true] :is(.quiz-instruction,.quiz-feedback,.quiz-progress-track,.quiz-question-heading h2,[data-q=local]) {margin-block:5px}
+  .sidebar[data-quiz=true] .quiz-round-actions {gap:6px}
+  .sidebar[data-quiz=true] .quiz-round-actions button {font-size:13px;min-width:0;padding-inline:6px}
+  .map-shell .map-side {flex-direction:row;right:calc(54px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  .map-actions {flex-direction:row}
+  .map-actions button {height:44px;width:44px;border-bottom:none}
+  .map-actions button+button {border-left:1px solid var(--line)}
+  .map-side .north {display:none}
+  html body .site-header .surprise svg {display:block}
+  .map-bottom {left:10px;right:290px;bottom:14px}
+  .map-top {top:10px;left:10px;right:calc(10px + env(safe-area-inset-right,0px));gap:6px;flex-wrap:wrap}
+  .maplibregl-ctrl-bottom-right {bottom:env(safe-area-inset-bottom,0px);right:env(safe-area-inset-right,0px)}
 }

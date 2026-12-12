@@ -1,14 +1,14 @@
-:root[data-color-mode=dark],:root[data-color-mode=dark] body[data-atlas]{--paper:#17212a;--ink:#e8e5df;--muted:#aeb8c1;--line:#35434e;--map:#101923;--surface-soft:#202e39;--accent-soft:#ffffff0b;--red:var(--night-accent,#e4a38b);--red-dark:#ecb49c;--gold:#d5b16e;--title-accent:var(--red);background:var(--paper);color:var(--ink)}
-html[data-color-mode=dark] :is(dialog,.sidebar,.site-header,.settings-content,.country-menu,.maplibregl-popup-content){background:var(--paper);color:var(--ink);border-color:var(--line)}
-html[data-color-mode=dark] :is(input,select,textarea,.name-entry input,.quiz-country-search input,.map-mode,.map-selection,.map-breadcrumb button,.globe-toggle,.maplibregl-ctrl-group,.quiz-feedback,.name-place,.quiz-review button,.quiet-button,.discovery-card,.quiz-stat,.quiz-personal-best,.quiz-mode-surface,.quiz-country-card,.quiz-view-tabs,.quiz-collection-tabs,.select-picker-menu,.select-picker-button){background:#202d38;color:var(--ink);border-color:var(--line)}
+:root[data-color-mode=dark],:root[data-color-mode=dark] body[data-atlas]{--paper:#17212a;--ink:#e8e5df;--muted:#aeb8c1;--line:#35434e;--map:#101923;--surface:#202d38;--surface-soft:#202e39;--accent-soft:color-mix(in srgb,var(--red) 14%,var(--paper));--hover:#324551;--control-line:#495d6c;--on-accent:#101923;--success:#84d5a4;--danger:#ff9c8b;--red:var(--night-accent,#e4a38b);--red-dark:color-mix(in srgb,var(--red) 76%,white);--gold:#d5b16e;--title-accent:var(--red);background:var(--paper);color:var(--ink)}
+html[data-color-mode=dark] :is(dialog,.sidebar,.settings-content,.country-menu,.maplibregl-popup-content){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-color-mode=dark] :is(input:not([type=checkbox],[type=radio],[type=range]),select:not(.map-view,.level-picker),textarea,.name-entry input,.quiz-country-search input,.map-mode,.map-breadcrumb button,.globe-toggle,.maplibregl-ctrl-group,.quiz-feedback,.name-place,.quiz-review button,.quiet-button,.discovery-card,.quiz-stat,.quiz-personal-best,.quiz-mode-surface,.quiz-country-card,.quiz-view-tabs,.quiz-collection-tabs,.select-picker-menu,.select-picker-button){background:#202d38;color:var(--ink);border-color:var(--line)}
 html[data-color-mode=dark] :is(.country-option,.search-result,.quiz-country-back,.settings-footer button,.sidebar-footer button){color:var(--ink)}
 html[data-color-mode=dark] :is(.search-results,[id$="-search-results"],.country-search-results,.select-options){background:#202d38;border-color:var(--line)}
 /* Individual tiles define daylight colors, even inside the night menu. */
 html[data-color-mode=dark] .country-menu .country-option[data-atlas]{--ink:#e8e5df;--muted:#b5c2cd;--line:#465865;--red:#efad96;--title-accent:#efad96;--gold:#edc57e}
 html[data-color-mode=dark] .country-menu .country-option .country-option-title>span{color:#c0d0de}
 html[data-color-mode=dark] .country-menu .country-option .country-option-title>.title-english{color:#e8e5df}
-html[data-color-mode=dark] :is(.country-option:hover,.search-result:hover,.keyboard-active,.quiz-mode-choice:has(input:checked) .quiz-mode-surface,.quiz-view-tabs [aria-pressed=true]){background:#334450;color:#fff}
-html[data-color-mode=dark] :is(.quiz-primary,.account-primary,.map-mode button[aria-pressed=true]){background:var(--red);color:#17212a;border-color:var(--red)}
+html[data-color-mode=dark] :is(.search-result:hover,.keyboard-active,.quiz-mode-choice:has(input:checked) .quiz-mode-surface,.quiz-view-tabs [aria-pressed=true]){background:#334450;color:#fff}
+html[data-color-mode=dark] :is(.quiz-primary,.account-primary,.map-mode button[aria-pressed=true]:not(:where(#mode-lock))){background:var(--red);color:var(--on-accent);border-color:var(--red)}
 html[data-color-mode=dark] :is(.quiz-country-hero,.quiz-card-art){background:linear-gradient(120deg,#293744,#1b2630);border-color:var(--line)}
 html[data-color-mode=dark] .map-shell :is(.korea-marker,.map-label,.country-label,.region-label,.place-label,.province-label,.settlement-label,.province-label small,.settlement-label small){color:#e7e2d8;text-shadow:0 1px 2px #101820,1px 0 2px #101820,-1px 0 2px #101820}
 html[data-color-mode=dark] :is(.name-secondary,.quiz-note,.quiz-instruction,.quiz-card-divisions,.quiz-record-note){color:#afbbc5}
@@ -33,17 +33,75 @@ html[data-quiz-palette=accessible] .quiz-answer-row[data-answer=correct] .quiz-a
 
 html[data-quiz-palette=accessible] .quiz-inset[data-status=correct] path{fill:#4598d5}html[data-quiz-palette=accessible] .quiz-inset[data-status=incorrect] path{fill:#e9a345}html[data-color-mode=dark] .quiz-answer-row[data-answer=correct] .quiz-answer-icon{color:#70bf93}html[data-color-mode=dark] .quiz-answer-row[data-answer=chosen] .quiz-answer-icon{color:#ef927e}html[data-color-mode=dark][data-quiz-palette=accessible] .quiz-answer-row[data-answer=correct] .quiz-answer-icon{color:#72b9ea}html[data-color-mode=dark][data-quiz-palette=accessible] .quiz-answer-row[data-answer=chosen] .quiz-answer-icon{color:#e9b265}
 
-html[data-color-mode=dark] .map-view{background-color:#202d38;border-color:var(--line)}html[data-color-mode=dark] .map-view::picker(select){background:#202d38;color:var(--ink)}html[data-color-mode=dark] .map-actions{background:#202d38;border-color:var(--line)}html[data-color-mode=dark] .map-actions button{background:#202d38;color:var(--ink);border-color:var(--line)}html[data-color-mode=dark] .korea-marker small{color:#b5c2cd;text-shadow:0 1px 2px #101820,1px 0 2px #101820,-1px 0 2px #101820}
+html[data-color-mode=dark] .map-view{background-color:var(--surface);border-color:var(--control-line)}html[data-color-mode=dark] .map-view::picker(select){background:#202d38;color:var(--ink)}html[data-color-mode=dark] .map-actions{background:#202d38;border-color:var(--line)}html[data-color-mode=dark] .map-actions button{background:#202d38;color:var(--ink);border-color:var(--line)}html[data-color-mode=dark] .korea-marker small{color:#b5c2cd;text-shadow:0 1px 2px #101820,1px 0 2px #101820,-1px 0 2px #101820}
 
 html[data-color-mode=dark] .map-mode button:not([aria-pressed=true]){color:var(--muted)}html[data-color-mode=dark] .settings-footer{background:var(--paper);border-color:var(--line)}.atlas-focus-exit{min-height:44px}
 
-html[data-color-mode=dark] .map-selection:not([data-thematic]) .map-view{color:transparent;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23aeb8c1' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:16px}
+html[data-color-mode=dark] .map-selection:not([data-thematic]) .map-view{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5' fill='none' stroke='%23aeb8c1' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:21px}
+html[data-color-mode=dark] .map-selection[data-thematic] .map-view{background-position:right 10px center;color:var(--ink)}
 
 .quiz-resume-card progress{appearance:none;border:0;border-radius:3px;background:var(--line);overflow:hidden}.quiz-resume-card progress::-webkit-progress-bar{background:var(--line)}.quiz-resume-card progress::-webkit-progress-value{background:var(--red)}.quiz-resume-card progress::-moz-progress-bar{background:var(--red)}html[data-color-mode=dark] .quiz-country-search{background:#202d38;border-color:var(--line)}
 
-html[data-color-mode=dark] :is(.search-result,.country-option){background:#202d38;border-color:var(--line);color:var(--ink)}html[data-color-mode=dark] :is(.search-result:hover,.search-result.keyboard-active,.country-option:hover){background:#334450}html[data-color-mode=dark] .search-result strong{color:var(--ink)}html[data-color-mode=dark] .search-result small{color:var(--muted)}
+html[data-color-mode=dark] :is(.search-result,.country-option){background-color:var(--surface);border-color:var(--line);color:var(--ink)}html[data-color-mode=dark] :is(.search-result:hover,.search-result.keyboard-active,.country-option:hover){background-color:var(--hover)}html[data-color-mode=dark] .search-result strong{color:var(--ink)}html[data-color-mode=dark] .search-result small{color:var(--muted)}
 .comfort-palette-preview{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin:10px 0 18px}.comfort-palette-preview span{display:inline-flex;align-items:center;gap:6px}.comfort-palette-preview i{width:10px;height:10px;border-radius:50%;background:#548165}.comfort-palette-preview span:nth-child(2) i{background:#b44737}.comfort-palette-preview span:nth-child(3) i{background:#d4ad55}html[data-quiz-palette=accessible] .comfort-palette-preview i{background:#4598d5}html[data-quiz-palette=accessible] .comfort-palette-preview span:nth-child(2) i{background:#e9a345}html[data-quiz-palette=accessible] .comfort-palette-preview span:nth-child(3) i{background:#b88af0}
 
 .quiz-history-actions{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--muted)}.quiz-history-actions button{background:transparent;color:var(--muted);padding:8px 0;font-size:12px;min-height:36px;text-decoration:underline;text-underline-offset:3px}.quiz-history-actions [data-confirm-remove]{color:var(--red)}
 
 .quiz-resume-item{position:relative;min-width:0}.quiz-resume-item .quiz-resume-card{width:100%;height:100%;padding-right:44px}.quiz-resume-remove{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);font-family:Arial,sans-serif;font-size:22px;line-height:1;cursor:pointer}.quiz-resume-remove:hover{color:var(--ink);background:var(--surface,#fff)}.quiz-resume-remove:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+
+/* Night surfaces and states shared across the country-specific panels. */
+html[data-color-mode=dark] {
+  scrollbar-color: #536777 var(--paper);
+  & :is(.sidebar-scroll, .settings-content, .country-menu, #atlas-account) {
+    scrollbar-color: #536777 transparent;
+    scrollbar-width: thin;
+  }
+  & .map-breadcrumb:has(#breadcrumb-region:not([hidden])) {background:var(--surface);border-radius:6px}
+  & :is(.map-breadcrumb, .map-mode, .map-actions, .globe-toggle, .map-view, .select-picker-button, .quiet-button, .sidebar select, .sidebar-tools input) {
+    border-color: var(--control-line);
+  }
+  & :is(.layers .satellite-options, .story, .capital-tip, .quiz-feedback, .quiz-review button, .name-place, .quiz-personal-best, .quiz-stat, :where(#region-list) button, :where(#name-feedback[data-status=correct]:has(.quiz-answer-row)), :where(#status)) {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  & :is(.region-articles a,.story .eyebrow,.landmark-gallery a,.sidebar-footer a:hover,.sidebar-footer button:hover,.capital-toggle-icon) {color: var(--red)}
+  & #breadcrumb-region::before {color:var(--muted)}
+  & .sidebar .country-selection-heading :is(.country-local,.japanese-name,.korean-name,[id$="selection-local"],#selection-chinese,#selected-local,.china-name-audio>p),
+  & .sidebar :is(.regional-names p,.regional-name-row bdi), & .atlas-hover-overview small, & .comparison-output th>small {color:var(--muted)}
+  &[data-local-name-first] .sidebar .country-selection-heading h2 {color:var(--muted)}
+  & .map-shell .maplibregl-marker small {color:#ced8e1}
+  & :is(.selection-meta, .story p, .place-name-variants p, .landmark-gallery figcaption span, #subdivisions summary, .map-bottom, .name-secondary) {color: var(--muted)}
+  & :is(.country-subpage-link, #load-error) {background:var(--surface);color:var(--ink);border-color:var(--gold)}
+  & .country-subpage-link small {color:var(--muted)}
+  & :is(.quiz-collection-eyebrow, .quiz-trophy-material, .quiz-trophy-mystery, .quiz-view-tabs [data-collection-count], .quiz-trophy-mode-list li[data-complete=true]>span:last-child), & .quiz-trophy-mode-list li[data-complete=true]>span:first-child::before {color:var(--gold)}
+  & :is(.quiz-trophy-art, .quiz-trophy-stage) {
+    background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--trophy-tint,#ccd6db) 24%,var(--surface)),var(--paper));
+    border-color:var(--line);
+  }
+  & .quiz-mode-choice>input:checked+.quiz-mode-surface {background:var(--accent-soft);border-color:var(--red)}
+  & .quiz-view-tabs button[aria-pressed=true] {background:var(--hover);color:var(--ink);border-color:var(--control-line)}
+  & .quiz-feedback[data-status=correct], & #name-feedback[data-status=correct]:has(.quiz-answer-row), & .name-place:not(.missed) {border-left-color:var(--success)}
+  & .quiz-feedback[data-status=incorrect], & .name-place.missed {border-left-color:var(--danger)}
+  & .quiz-feedback:has(.quiz-answer-row):not([data-status=correct],[data-status=incorrect]), & .quiz-feedback[data-status=shown] {border-left-color:var(--gold)}
+  & .place-actions [aria-pressed=true] {color:var(--success)}
+  & .country-menu .country-option[aria-current=true] {border-color:var(--red);background-color:var(--accent-soft)}
+  & .settings-row input {background:#546473;border-color:#748391}
+  & .settings-row input:checked {background:var(--red);border-color:var(--red)}
+  & .settings-row input:checked::before {background:var(--on-accent)}
+  & :is(.sidebar, #atlas-settings, #atlas-account, #region-comparison, .atlas-command) :is(input:not([type=checkbox],[type=radio],[type=range]), select:not(.level-picker), textarea) {
+    color:var(--ink);background-color:var(--surface);border-color:var(--control-line);
+  }
+  & :is(.sidebar, #atlas-settings, #atlas-account, .atlas-command) input::placeholder {color:var(--muted)}
+  & :is(.map-mode #mode-lock, #zoom-lock, #globe-view)[aria-pressed=true] {background:var(--accent-soft);color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+  & :is(.atlas-sources .maplibregl-ctrl-attrib-button, .maplibregl-ctrl-attrib-inner) {background:var(--surface);color:var(--ink)}
+  & :is(dialog, #atlas-settings, #atlas-account)::backdrop {background:rgb(3 10 18 / .62)}
+  & :is(.select-picker-menu button, .map-actions button, .country-option, .quiet-button, .quiz-review button, .quiz-resume-remove, #region-list button, .search-result, .sidebar .search-results button, .globe-toggle):is(:hover,:focus-visible) {background-color:var(--hover);color:var(--ink)}
+  & .sidebar .search-result:is(:hover,:focus-visible,.keyboard-active) {background:var(--hover);color:var(--ink)}
+  &:not([data-quiz-palette=accessible]) .comfort-palette-preview span:first-child i {background:var(--success)}
+  &:not([data-quiz-palette=accessible]) .comfort-palette-preview span:nth-child(3) i {background:var(--gold)}
+  &:not([data-quiz-palette=accessible]) .comfort-palette-preview span:nth-child(2) i {background:var(--danger)}
+}
+html[data-color-mode=dark][data-quiz-palette=accessible] .quiz-feedback[data-status=correct],
+html[data-color-mode=dark][data-quiz-palette=accessible] #name-feedback[data-status=correct]:has(.quiz-answer-row) {border-left-color:#72b9ea}
+html[data-color-mode=dark][data-quiz-palette=accessible] .quiz-feedback[data-status=incorrect] {border-left-color:#e9b265}
