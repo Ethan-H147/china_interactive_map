@@ -28,7 +28,8 @@ for(const [key,text] of Object.entries(texts)){
 assert.deepEqual(JSON.parse(fs.readFileSync('dist/data/china-regions.json','utf8')),JSON.parse(JSON.stringify(describeChina(canonical))),'china-regions.json is stale; run node scripts/pack-china-boundaries.mjs');
 // Every source the page adds is built in MapLibre's workers from the same data.
 const builders=chinaSourceBuilders(packed);
-const requested=[...app.matchAll(/chinaSource\('([a-z-]+)'/g)].map(m=>m[1]);
+const queue=app.slice(app.indexOf('const sources=[',app.indexOf('const chinaSource=')),app.indexOf('async function indexSources()'));
+const requested=[...app.matchAll(/chinaSource\('([a-z-]+)'/g),...queue.matchAll(/\['([a-z-]+)'[\],]/g)].map(m=>m[1]);
 assert(requested.includes('provinces')&&requested.includes('city-districts'),'The page adds China sources through chinaSource()');
 for(const id of requested)assert(builders[id],'No worker builder for '+id);
 // The workers must build exactly what the page used to build on the main thread.

@@ -5,7 +5,7 @@ import {createPlaceSearch} from './place-search.mjs';
 import {createSubdivisionScope} from './scoped-country.mjs';
 import {wireKoreaInfo} from './korea-info.mjs';
 import {matchesKoreanSearch,koreanNameAliases} from './korean-names.mjs';
-import {setSubdivisionHeading,setRegionBreadcrumb} from './country-page.mjs';
+import {setSubdivisionHeading,setRegionBreadcrumb,setPlaceArticle,wikipediaLookup} from './country-page.mjs';
 import {koreaComparisonProfile} from './compare.mjs';
 import {koreaPanel} from './korea-panel.mjs';
 import {createElectionView} from './elections.mjs';
@@ -96,8 +96,20 @@ async function select(f,shouldFit=true,camera={}){
  state(selected,{selected:false});selected=f;state(f,{selected:true});clearHover();clearSearch();
  const p=f.properties,parent=index.get(p.parent);scope=p.country;$('country').value=scope;listRegions();if(view)elections.setDataset(scope);electionCard();$('province').value=p.level===1?p.id:p.parent;window.AtlasStatistics.renderStatistics($('selection-meta'),'korea:'+p.id,undefined,{populationCard:true});
  $('selection-name').textContent=p.en;$('selection-name').classList.toggle('long-name',p.en.length>28);$('selection-chinese').textContent=p.ko;$('selection-kind').textContent=p.type.toUpperCase();$('selection-country').textContent=countryNames[p.country];
+ // English articles normally use the city name alone, or translate -gun and -gu.
+ let title=p.en.replace(/-si$/,'').replace(/-gun$/,' County').replace(/-gu$/,' District');
+ if(p.type.endsWith('Province'))title+=' Province';
+ if(parent&&/^(Jung|Dong|Seo|Nam|Buk)-gu$/.test(p.en))title+=', '+parent.properties.en;
+ const gangwon=p.id==='KR-51'||p.id==='KP-356535';
+ if(gangwon)title+=p.country==='KR'?', South Korea':', North Korea';
+ setPlaceArticle($('selection-name'),gangwon?'https://en.wikipedia.org/wiki/'+title.replaceAll(' ','_'):wikipediaLookup('en',title));
  pronunciation.set(p.id);
  $('selection-hanja').hidden=!p.hanja;$('selection-hanja-name').textContent=p.hanja||'';$('selection-chinese').classList.toggle('has-hanja',!!p.hanja);
+ if(gangwon){
+  const url='https://ko.wikipedia.org/wiki/'+encodeURIComponent(p.country==='KR'?'강원특별자치도':'강원도_(조선민주주의인민공화국)');
+  setPlaceArticle($('selection-chinese'),url);
+  setPlaceArticle($('selection-hanja-name'),url);
+ }
  $('selection-flag').src='vendor/flag-'+p.country.toLowerCase()+'.svg';$('selection-flag').alt='Flag of '+countryNames[p.country];
  const children=data.second.features.filter(f=>f.properties.parent===p.id).sort((a,b)=>a.properties.en.localeCompare(b.properties.en));
  $('subdivisions').hidden=!children.length;setSubdivisionHeading($('subdivisions-title'),'Subdivisions',children.length);$('region-list').replaceChildren();

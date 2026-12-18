@@ -4,6 +4,9 @@
 .country-local{color:var(--red);font-size:23px}
 .country-info-cards,.country-subdivisions,.country-place-actions{min-width:0}
 .country-subdivisions:empty,.country-place-actions:empty{display:none}
+/* Match the gap above China's place actions at the end of a scrolling list. */
+#k-subdivisions{margin-bottom:18px}
+#j-children-more{margin-top:18px}
 .country-info-cards>.country-card-anchor{display:none}
 .country-info-cards>.population,.country-info-cards>.region-statistics{margin-top:18px}
 .country-info-cards>.population{border-top:1px solid var(--border,#ddd);padding-top:16px}

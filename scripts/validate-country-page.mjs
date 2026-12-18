@@ -14,7 +14,7 @@ function adapter(file,context){
  assert(assignment,file+' uses the common page');
  const start=assignment.index+assignment[0].indexOf('createCountryPage(');
  const end=source.indexOf(');',start)+1;
- return vm.runInNewContext(source.slice(start,end),{createCountryPage,hasViews:false,hasCountryProfile:false,viewDefinitions:[],firstControls:context.maxLevel>1||!!context.c?.firstLabel&&context.c.firstLabel!=='Country',...context}).innerHTML;
+ return vm.runInNewContext(source.slice(start,end),{createCountryPage,historyConfigs:{},hasViews:false,hasCountryProfile:false,viewDefinitions:[],firstControls:context.maxLevel>1||!!context.c?.firstLabel&&context.c.firstLabel!=='Country',...context}).innerHTML;
 }
 pages.push(['japan',adapter('japan.mjs',{})]);
 for(const [country,prefix,name,first,second] of [['philippines','ph','Philippines','Regions','Provinces'],['indonesia','id','Indonesia','Provinces','Regencies & cities']])pages.push([country,adapter('archipelago.mjs',{country,prefix,name,config:{first,second}})]);
@@ -51,6 +51,7 @@ function tree(html){
 }
 const descends=(node,parent)=>{for(let p=node.parent;p;p=p.parent)if(p===parent)return true;return false;};
 for(const [country,html] of pages){
+ assert(!/id="(?:region-articles|j-article|j-article-local)"/.test(html),country+' has no Wikipedia action row');
  const nodes=tree(html),byClass=value=>nodes.filter(n=>n.attributes.class?.split(' ').includes(value));
  const ids=nodes.map(n=>n.attributes.id).filter(Boolean);assert.equal(ids.length,new Set(ids).size,country+' retains unique element IDs');
  const selection=byClass('country-selection')[0],heading=byClass('country-selection-heading')[0],cards=byClass('country-info-cards')[0],subdivisions=byClass('country-subdivisions')[0],actions=byClass('country-place-actions')[0];

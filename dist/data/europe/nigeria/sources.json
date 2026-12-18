@@ -1,6 +1,6 @@
 {
   "retrieved": "2026-10-22",
-  "coverage": "All 36 states and the Federal Capital Territory, with 768 local government areas and six FCT area councils (774 local units in total). OCHA COD-AB version 01, valid 17 April 2019 and reviewed 30 October 2025, from OSGOF, eHealth and UNCS. State outlines are dissolved from the same local-area geometry to keep every shared edge consistent. Inland lake water is excluded and has no shoreline stroke. The partial 714-ward layer is not offered as national coverage. Area cards are calculated from mapped land; population and economic figures are not inferred.",
+  "coverage": "All 36 states and the Federal Capital Territory, with 768 local government areas and six FCT area councils (774 local units in total). OCHA COD-AB version 01, valid 17 April 2019 and reviewed 30 October 2025, from OSGOF, eHealth and UNCS. State outlines are dissolved from the same local-area geometry to keep every shared edge consistent. Inland lake water is excluded and has no shoreline stroke. The partial 714-ward layer is not offered as national coverage. Area cards are calculated from mapped land. Population figures are 2023 projections based on the 2006 census. Nominal GDP covers 2023. Both series cover the states and the FCT only.",
   "counts": {
     "1": 37,
     "2": 774

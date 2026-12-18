@@ -1,7 +1,7 @@
 import {bilingualText,splitMetadata} from './inline-typography.mjs';
 import {withTelephoneAreas} from './telephone-areas.mjs';
 import {onMapHover} from './pointer-performance.mjs';
-import {createCountryPage,setSubdivisionHeading,setRegionBreadcrumb,showCountryPanel} from './country-page.mjs';
+import {createCountryPage,setSubdivisionHeading,setRegionBreadcrumb,showCountryPanel,setPlaceArticle,wikipediaLookup} from './country-page.mjs';
 import {createPlacePronunciation} from './place-pronunciation.mjs';
 import {loadJapanLocalFacts,releaseJapanLocalFacts,japanPopulation,japanLocalStatistics} from './japan-local-facts.mjs';
 import {japanComparisonProfile} from './compare.mjs';
@@ -39,7 +39,7 @@ export async function addJapanPortal(map,host){
 },
  cards:`<div id="j-selection-meta" class="country-card-anchor" hidden></div><section id="j-population" class="population"><h3>Population</h3><p id="j-population-total" class="population-total"></p><p id="j-population-scope" class="population-scope"></p><p id="j-population-period" class="population-period"></p><a id="j-population-source" target="_blank" rel="noopener">Population source</a></section><p id="j-boundary-note" class="coverage-note" hidden></p><section id="j-capital-card" hidden><h3>Capital</h3><p id="j-capital"></p></section>`,
  subdivisions:`<details id="j-subdivisions" hidden><summary id="j-subdivision-summary">Municipalities</summary><label class="sr-only" for="j-child-filter">Filter local places</label><input id="j-child-filter" type="search" placeholder="Filter local places"><div id="j-children"></div><button id="j-children-more" class="quiet-button" hidden>Show more</button></details>`,
- actions:`<button id="j-compare-place" type="button" class="quiet-button">Compare this region</button><nav class="region-articles"><a id="j-article" target="_blank" rel="noopener">Wikipedia · English</a><a id="j-article-local" target="_blank" rel="noopener">日本語</a></nav>`,
+ actions:`<button id="j-compare-place" type="button" class="quiet-button">Compare this region</button>`,
  footer:`<button id="j-compare-open" type="button">Compare regions</button><a href="data/japan-local-source.json" target="_blank" rel="noopener">Sources & coverage</a>`,
  extraPanels:``,
  afterPanels:`<p id="j-detail-status" role="status" hidden></p><button id="j-retry" class="quiet-button" hidden>Retry boundaries</button>`
@@ -98,8 +98,14 @@ export async function addJapanPortal(map,host){
   window.AtlasStatistics.renderStatistics($('selection-meta'),'japan:'+p.id,p.level>1?japanLocalStatistics(localFacts,p.id):undefined);
   const localFlag=localFacts.records[p.id]?.flag,flag=$('local-flag'),flagLink=$('local-flag-source');flagLink.hidden=true;flag.removeAttribute('src');flag.onload=null;flag.onerror=null;
   if(p.level>1&&localFlag){flag.alt='Flag of '+p.en+' · '+prefecture.en;flagLink.href=localFlag.page;flagLink.title=p.en+' flag — source and license';flag.onload=()=>{if(selected?.id===p.id&&flag.currentSrc.endsWith(localFlag.file))flagLink.hidden=false;};flag.onerror=()=>{if(selected?.id===p.id)flagLink.hidden=true;};flag.src=localFlag.file;}
-  $('article').textContent=p.level===1?'Wikipedia · English':'Wikipedia · Search';$('article').href=p.level===1?r.article:'https://en.wikipedia.org/w/index.php?search='+encodeURIComponent(p.en+' '+(p.level===3?index.get(p.parent).en+' ':'')+prefecture.en+' '+p.kind);
-  $('article-local').href=p.level===1?'https://ja.wikipedia.org/wiki/'+encodeURIComponent(p.ja):'https://ja.wikipedia.org/w/index.php?search='+encodeURIComponent(prefecture.ja+' '+(p.level===3?index.get(p.parent).ja+' ':'')+p.ja);
+  if(p.level===1){
+   setPlaceArticle($('selection-name'),r.article);
+   setPlaceArticle($('selection-local'),'https://ja.wikipedia.org/wiki/'+encodeURIComponent(p.ja));
+  }else if(p.level===3||p.kind==='Special ward'){
+   const city=p.level===3?index.get(p.parent):prefecture;
+   setPlaceArticle($('selection-name'),wikipediaLookup('en',p.en+(p.level===3?'-ku, ':', ')+(p.level===3?city.en:'Tokyo')));
+   if(p.level===3)setPlaceArticle($('selection-local'),wikipediaLookup('ja',p.ja+' ('+city.ja+')'));
+  }
 
   localChildren(p);$('tab-explore').hidden=false;panel('explore');sidebar.querySelector('.sidebar-scroll').scrollTop=0;
   setRegionBreadcrumb(p,r=>index.get(r.parent),r=>r===p?r.en+' · '+r.ja:r.en,select);

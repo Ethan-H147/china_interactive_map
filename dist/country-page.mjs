@@ -1,5 +1,36 @@
 import {communityFooter} from './feedback.mjs';
 import {bilingualText} from './inline-typography.mjs';
+
+// Tie overrides to the rendered text, so replacing a heading (including in
+// historical views) cannot carry the previous place's article over.
+const articles=new WeakMap();
+export function setPlaceArticle(element,url){
+ if(element.firstChild&&url)articles.set(element.firstChild,url);
+}
+export function wikipediaLookup(language,title){
+ // Go directly to a matching title or redirect, with search for unknown titles.
+ return 'https://'+language+'.wikipedia.org/w/index.php?go=Go&search='+encodeURIComponent(title);
+}
+function openPlaceArticle(event){
+ if(!event.ctrlKey||event.button!==0||event.defaultPrevented)return;
+ const target=event.target;
+ if(!target.closest('.country-selection .country-selection-heading')||target.closest('button,a,[id$="-telephone-sidebar"]'))return;
+ const text=target.firstChild;
+ if(text?.nodeType!==Node.TEXT_NODE||!text.data.trim())return;
+ let url=articles.get(text);
+ if(!url){
+  const language=target.lang.split('-')[0]||(target.matches('h2')?'en':target.closest('p[lang]')?.lang.split('-')[0]);
+  if(!['en','zh','ko','ja'].includes(language)||!target.matches('h2,p,.country-local>span[lang],.regional-text,bdi,.name-primary,#k-selection-hanja-name'))return;
+  url=wikipediaLookup(language,text.data.trim());
+ }
+ // Headings span the panel. Only the words themselves should be clickable.
+ const range=document.createRange();
+ range.selectNodeContents(text);
+ if(!Array.from(range.getClientRects()).some(r=>event.clientX>=r.left&&event.clientX<=r.right&&event.clientY>=r.top&&event.clientY<=r.bottom))return;
+ event.preventDefault();
+ window.open(url,'_blank','noopener,noreferrer');
+}
+if(typeof document!=='undefined')document.addEventListener('click',openPlaceArticle);
 // Country adapters supply content and controls; this module owns the page layout.
 const escape=value=>String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 function searchMarkup({id,label,placeholder=label,resultsId,disabled=false,dataNav=false}){

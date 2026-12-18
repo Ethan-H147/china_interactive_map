@@ -1,6 +1,12 @@
 import {requestSupabaseQuizRecords} from './quiz-supabase.mjs';
 import {supabaseUrl,supabasePublishableKey,sessionKey,quizRecordsUrl} from './account-config.mjs';
 import {mountQuizDashboard} from './quiz-dashboard.mjs';
+// Decode the preloaded variable fonts while the account dialog is still hidden.
+// A missing font must never prevent sign-in.
+if(document.fonts)void Promise.allSettled([
+ document.fonts.load('570 1em Bitter'),
+ document.fonts.load('400 1em "IBM Plex Sans"')
+]);
 const trigger=document.getElementById('account-open');
 const headerName=document.getElementById('account-header-name');
 const dialog=document.createElement('dialog');

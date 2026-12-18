@@ -31,7 +31,7 @@ import {getMapScene} from './map-scene.mjs';
 import {createSettlementBoundaries} from './settlement-boundaries.mjs';
 import {renderPhoneCard} from './place-contact-card.mjs';
 import {expandSettlementRecords,enrichPlaces,placeLines,settlementLabelLines,visibleSettlements,settlementFeatures,settlementDotLayers,settlementDotVisible,settlementStatistics} from './settlement-layer.mjs';
-import {createCountryPage,setSubdivisionHeading,setRegionBreadcrumb,showCountryPanel} from './country-page.mjs';
+import {createCountryPage,setSubdivisionHeading,setRegionBreadcrumb,showCountryPanel,setPlaceArticle,wikipediaLookup} from './country-page.mjs';
 import {loadCompressed} from './korea-data.mjs';
 import {addRegionalBoundarySources,addWorkerSource} from './geo-pack.mjs';
 import {createPlaceSearch} from './place-search.mjs';
@@ -403,6 +403,9 @@ candidates.push(...cityLabels);if(historicLabels)candidates.push(...historicLabe
   const display=c.cardNames?.(pageRecord)||names(pageRecord);
   $('search').value='';$('search-results').hidden=true;$('province').value=scope;nameParts($('kind'),display.kind.toUpperCase(),display.kindLocal?.toLocaleUpperCase(pageRecord.localLang||c.lang));$('name').textContent=display.en;$('name').classList.toggle('long-name',display.en.length>28);$('local').textContent=display.local||'';$('local').hidden=!display.local||display.local===display.en;$('local').lang=display.localLang||pageRecord.localLang||c.lang;$('local').dir=pageRecord.localDir||'auto';$('local').title=pageRecord.localLanguage||'';if(c.nameVariants){$('local-language').textContent=pageRecord.localLanguage||'';$('local-language').hidden=$('local').hidden||!pageRecord.localLanguage;}
   $('names').replaceChildren();if(c.renderCardNames)c.renderCardNames($('names'),pageRecord);else if(c.nameVariants)renderRegionalNames($('names'),pageRecord,{collapseAfter:c.nameVariants.collapseAfter??3});else if(c.labelLanguages)for(const [code,value] of Object.entries(pageRecord.names||{})){const name=typeof value==='string'?value:value.name;if(!name||name===display.en||name===display.local||value.type==='historical language label')continue;const row=document.createElement('p');row.lang=code;nameParts(row,name,c.labelLanguages.find(([id])=>id===code)?.[1]||code);$('names').append(row);}
+  // Distinguish states such as Lagos from the cities sharing their names.
+  if(record.kind==='State'&&record.aliases?.includes(display.en+' State'))
+   setPlaceArticle($('name'),wikipediaLookup('en',display.en+' State'));
   pronunciation?.set(record.id);
   renderStatus(pageRecord);
   const governmentEn=display.relatedGovernmentEn||display.administrativeEn,governmentLocal=display.relatedGovernmentLocal||display.administrativeLocal;$('administrative').hidden=!governmentEn||country==='turkey'&&pageRecord.level===2;nameParts($('administrative'),governmentEn,governmentLocal);

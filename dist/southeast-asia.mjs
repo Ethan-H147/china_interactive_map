@@ -62,9 +62,17 @@ export async function addCountryPortal(map,host,country){
    const en=selected.names.en,local=language==='en'?distinct.find(v=>v!==en):original;
    if(local&&en&&local!==en){title=local;subtitle=en;others=distinct.filter(v=>v!==local&&v!==en).join(' / ');}
   }
-  $('selection-name').textContent=title;$('selection-name').lang=isMalaysia?'en':title===selected.names.en?'en':language==='en'?'':language;
-  $('selection-local').textContent=subtitle;$('selection-local').hidden=!subtitle;
-  $('selection-other-names').textContent=others;$('selection-other-names').hidden=!others;
+  const languageOf=value=>['en','zh','ms','ta'].find(code=>selected.names[code]===value)||'';
+  $('selection-name').textContent=title;$('selection-name').lang=isMalaysia?'en':languageOf(title);
+  for(const [element,value] of [[$('selection-local'),subtitle],[$('selection-other-names'),others]]){
+   element.replaceChildren();element.hidden=!value;
+   if(isMalaysia||!value){element.textContent=value;continue;}
+   for(const part of value.split(' / ')){
+    const span=document.createElement('span');span.lang=languageOf(part);span.textContent=part;
+    if(element.childNodes.length)element.append(' / ');
+    element.append(span);
+   }
+  }
 
   setRegionBreadcrumb(selected,r=>{const p=index.get(r.parent);return p?.level>0?p:null;},name,select);
   for(const childButton of $('children').querySelectorAll('button'))childButton.textContent=name(index.get(childButton.dataset.region));

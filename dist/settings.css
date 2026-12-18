@@ -58,6 +58,20 @@ html[data-reduce-motion] *,html[data-reduce-motion] *::before,html[data-reduce-m
 :root[data-local-name-first] #singapore-sidebar .country-selection-heading>p[id$="other-names"]{color:#737780!important}
 
 
+/* Keep the place title and its local name in the original country typography. */
+.sidebar{font-family:var(--atlas-ui-font)}
+.sidebar :is(button,input,select,textarea){font-family:inherit}
+.sidebar :not(.country-selection-heading)>h2{
+ text-wrap:balance;overflow-wrap:anywhere;
+}
+.sidebar :is(:not(.country-selection-heading)>h2,.quiz-result-score,.discovery-card strong){
+ font-family:var(--atlas-heading-font);font-weight:570;
+}
+.sidebar :is(h3,h4){font-family:var(--atlas-heading-font)}
+:where(.country-selection-heading) > :where(p,.country-local,[id$="selection-local"]){
+ font-family:'Segoe UI',Arial,'Microsoft YaHei',sans-serif;
+}
+
 /* The primary name uses the heading typeface; subtitles keep their usual font. */
 :root[data-local-name-first] .country-selection-heading> :is(p.country-local:not([hidden]):not(:empty),p[id$="selection-local"]:not([hidden]):not(:empty),p.korean-name:not([hidden]):not(:empty)),:root[data-local-name-first] .country-selection-heading>.china-name-audio>p:not(:empty){font-family:Georgia,'Times New Roman',serif!important}
 :root[data-local-name-first] .country-selection-heading:has(>p.country-local:not([hidden]):not(:empty),>p[id$="selection-local"]:not([hidden]):not(:empty),>p.korean-name:not([hidden]):not(:empty),>.china-name-audio>p:not(:empty))>h2{font-family:'Segoe UI',Arial,sans-serif!important}

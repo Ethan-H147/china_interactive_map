@@ -11,10 +11,16 @@ export default [1280,390].map(width=>({name:'Nigeria states, local areas, FCT co
  await searchAndSelect(p,'Lagos','Lagos','State');assert.equal(await p.evaluate('currentAtlas().getSelection()'),'NG025');
  await p.waitFor('map.queryRenderedFeatures({layers:["nigeria-second-fill"]}).length>0');
  assert((await p.evaluate('document.getElementById("ng-statistics").parentElement.textContent')).includes('Mapped land area'));
+ const panel='document.querySelector("#nigeria-sidebar").innerText';
+ await p.screenshot('nigeria-lagos-'+width);
+ const lagos=await p.evaluate(panel);
+ for(const text of ['13,710,862','2023 projection','POPULATION DENSITY','GDP PER CAPITA','NGN 33.05 trillion'])assert(lagos.includes(text),text+' missing in '+lagos.slice(-700));
  await searchAndSelect(p,'Ikeja','Ikeja','Local government area');assert.equal(await p.evaluate('currentAtlas().getSelection()'),'NG025011');
+ assert(!(await p.evaluate(panel)).includes('13,710,862'));
  assert(await p.evaluate('map.queryRenderedFeatures({layers:["nigeria-second-selected"]}).length>0'));
  const hash=await p.evaluate('AtlasView.hashFor(captureView())');await p.open(base,hash);assert.equal(await p.evaluate('currentAtlas().getSelection()'),'NG025011');
  await searchAndSelect(p,'FCT','Federal Capital Territory','Federal capital territory');assert.equal(await p.evaluate('currentAtlas().getSelection()'),'NG015');
+ assert((await p.evaluate(panel)).includes('3,171,148'));
  await searchAndSelect(p,'Abuja Municipal','Abuja Municipal','Area council');assert.equal(await p.evaluate('currentAtlas().getSelection()'),'NG015002');
  const flag='#nigeria-sidebar .division-flags img[src="vendor/flag-ng.svg"]';
  await p.tap(flag);await p.waitFor('document.getElementById("flag-viewer").open');

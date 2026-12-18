@@ -1,8 +1,9 @@
 import {bilingualText} from './inline-typography.mjs';
+import {setPlaceArticle} from './country-page.mjs';
 export const landmarksFor=(data,code)=>data.landmarks.filter(place=>place.city===Number(code)||place.district===Number(code));
 
 export function createExplorer(articles,landmarks){
- const links=document.getElementById('region-articles'),gallery=document.getElementById('landmark-gallery');
+ const gallery=document.getElementById('landmark-gallery');
  const dialog=document.getElementById('photo-viewer'),photo=document.getElementById('viewer-image');
  const link=(label,url)=>{const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
  document.getElementById('viewer-close').onclick=()=>dialog.close();
@@ -15,9 +16,10 @@ export function createExplorer(articles,landmarks){
   document.getElementById('viewer-resolution').textContent=`${p.width.toLocaleString()} × ${p.height.toLocaleString()} pixels · Converted to WebP, original dimensions retained`;
   dialog.showModal();
  }
- return {dispose(){if(dialog.open)dialog.close();dialog.removeEventListener('click',close);links.replaceChildren();gallery.replaceChildren();photo.removeAttribute('src');},render(code){
-  links.replaceChildren();const record=articles.regions[code];links.hidden=!record;
-  if(record){const label=document.createElement('span');label.textContent='Wikipedia';links.append(label);for(const lang of ['en','zh'])if(record[lang])links.append(link(lang==='en'?'English ↗':'中文 ↗',record[lang].url));}
+ return {dispose(){if(dialog.open)dialog.close();dialog.removeEventListener('click',close);gallery.replaceChildren();photo.removeAttribute('src');},render(code){
+  const record=articles.regions[code];
+  setPlaceArticle(document.getElementById('selection-name'),record?.en?.url);
+  setPlaceArticle(document.getElementById('selection-chinese'),record?.zh?.url);
   gallery.replaceChildren();const places=landmarksFor(landmarks,code);gallery.hidden=!places.length;if(!places.length)return;
   const heading=document.createElement('h3');heading.textContent='Landmarks';gallery.append(heading);
   for(const place of places){

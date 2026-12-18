@@ -25,7 +25,7 @@ Only rendered center dots belong here. A string that is split into CSS divider n
 | 34 | Flag credits, classification and licenses, including retained credit text | `dist/flag-viewer.mjs`, `dist/regional-country.mjs`, flag data modules |
 | 35 | Collections of source links and source/coverage notes | Country modules, `dist/index.html`, `dist/korea.html` |
 | 36 | Map and satellite attribution | Map source modules, `dist/satellite.mjs`, `dist/app.js` |
-| 37 | Article labels: Wikipedia · English or Search; source article qualifications | `dist/japan.mjs`, `dist/archipelago.mjs` |
+| 37 | Island source qualifications | `dist/archipelago.mjs` |
 | 38 | Photo author · license · source · original image | `dist/explore.mjs` |
 | 39 | Photo resolution · conversion details | `dist/explore.mjs` |
 | 40 | Trophy material descriptions | `dist/quiz-trophies-core.mjs` |

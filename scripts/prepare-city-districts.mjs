@@ -5,6 +5,7 @@ import {topology} from 'topojson-server';
 import {mesh} from 'topojson-client';
 import mapshaper from 'mapshaper';
 import {readData} from './read-data.mjs';
+import {nestNanjing} from './repair-nanjing.mjs';
 import {transformFeature} from './coordinates.mjs';
 import {separateSuzhouPark,suzhouParkCorrection} from './suzhou-park.mjs';
 import {clipShenzhenLand} from './shenzhen-coast.mjs';
@@ -36,6 +37,7 @@ for(const code of codes){
   const fallback=fc(datav.features.map(transformFeature).map(f=>({...f,properties:{...source.find(s=>s.properties.adcode===f.properties.adcode).properties}})));
   const extra=await run('-i fallback.json -clip parent.json -erase primary.json',{'fallback.json':fallback,'parent.json':parent,'primary.json':primary});
   let clean=await run('-i input.json -clean gap-width=250m overlap-rule=min-area -dissolve2 adcode copy-fields=name,level,parentCity,parent,provinceCode,adminType,center',{'input.json':fc([...primary.features,...extra.features])});
+  if(code===320100)clean=await nestNanjing(clean,parent);
   if(code===320500)clean=await separateSuzhouPark(clean,parent);
   if(code===440100)clean={...clean,features:(await refineGuangzhouDistricts(clean.features,parent)).features};
   if(code===440300)clean={...clean,features:await clipShenzhenLand(clean.features,readData('shenzhen-land.json'))};
