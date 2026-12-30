@@ -206,6 +206,7 @@ export function attachChinaHistory(map,host){
  }
  return {
   get active(){return view.active;},get replacesLand(){return view.active&&replacesLand(shownYear);},get isRepublic(){return view.active&&shownYear===ROC_YEAR;},get hasHistoricalCities(){return !!municipalityDots;},get selection(){return city?.id||circuit?.id||view.datedSelection;},set,leave,search(query){return placeSearch?.(query)||[];},selectPlace,
+  get year(){return shownYear;},
   coversLabel(center){return view.active&&!!view.hoverAt(map.project(center));},
   // A click, or a present-day place found by search, selects the historical unit there.
   click(point){

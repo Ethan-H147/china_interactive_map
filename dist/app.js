@@ -20,7 +20,14 @@ window.AtlasGlobeRendererController=window.AtlasGlobeRenderer.attachGlobeRendere
 window.AtlasPerformanceController=window.AtlasPerformance.attach(map,{refreshLabels:updateLabels});
 const mapScene=window.AtlasMapScene.createMapScene(map);
 map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
-window.AtlasRegionColorController=window.AtlasRegionColors.createRegionColors(map,{changed:()=>saveViewSoon(),getLevel:()=>currentAtlas()?.getMode?.()||($('mode-province').getAttribute('aria-pressed')==='true'?1:2)});
+window.AtlasRegionColorController=window.AtlasRegionColors.createRegionColors(map,{changed:()=>saveViewSoon(),
+ makerAtlas:()=>currentAtlas(),
+ selectFirstLevel:()=>{
+  if(atlasMode!=='china'){$('mode-province').click();return;}
+  clearHover();setMode('province');syncLayers();updateLabels();
+  return ()=>{if(atlasMode==='china')syncLayers();};
+ },
+ getLevel:()=>currentAtlas()?.getMode?.()||($('mode-province').getAttribute('aria-pressed')==='true'?1:2)});
 // Motion previews download after the first view is usable; until then camera
 // movement renders the full map directly.
 let finishStartup;const startupFinished=new Promise(resolve=>finishStartup=resolve);
@@ -62,7 +69,8 @@ function syncLayers(){
   if(atlasMode!=='china'||countrySwitching||historyActive()){for(const id of ids)layerVisible(id,false);return;}
   if(activeChinaQuiz()){const prefectures=chinaPrefectureQuiz?.active;for(const id of ids)layerVisible(id,id==='province-lines'||prefectures&&['prefecture-fill','prefecture-fragment-fill','prefecture-lines','prefecture-selection'].includes(id));return;}
   if(quiz.active){for(const id of ['other-fill','other-lines','other-selection','province-selection'])layerVisible(id,false);for(const id of ['prefecture-fill','prefecture-fragment-fill','prefecture-lines','prefecture-selection','province-lines'])layerVisible(id,true);return;}
-  const pref=$('prefecture-layer').checked,other=$('other-layer').checked,prov=$('province-layer').checked;
+  const painting=map.getCanvas().classList.contains('maker-active');
+  const pref=!painting&&$('prefecture-layer').checked,other=!painting&&$('other-layer').checked,prov=$('province-layer').checked;
   for(const id of ['prefecture-fill','prefecture-fragment-fill','prefecture-lines','prefecture-selection'])layerVisible(id,pref);
   for(const id of ['other-fill','other-lines','other-selection'])layerVisible(id,other);
   layerVisible('province-lines',prov);
@@ -767,7 +775,7 @@ async function showFirstView(){
  if(phoneCameraQuery.matches&&!restored&&(!selection||registry.countries[atlasMode].map?.initialSelection===selection))await navigateBounds(currentAtlas()?.bounds||registry.countries[atlasMode].home.bounds||homeBounds,{maxZoom:registry.countries[atlasMode].home.maxZoom||17,overview:!selection},false);
  if(window.AtlasEntry.previewCamera&&requestedCountry===initialCountry)map.jumpTo(window.AtlasEntry.previewCamera);
  window.AtlasEntry.finishPreview();
- finishStartup();controls();refreshStatus();updateLabels();
+ finishStartup();controls();refreshStatus();updateLabels();saveViewSoon();
  $('map-loading').hidden=true;
  storeForRepeatVisits();
 }
@@ -814,14 +822,30 @@ async function addRegions(capitals){
 }
 let viewSaveTimer,viewControlsReady=false;
 function captureView(){const center=map.getCenter();return {v:1,country:atlasMode,center:[+center.lng.toFixed(6),+center.lat.toFixed(6)],zoom:+map.getZoom().toFixed(4),...(Math.abs(map.getBearing())>.0001?{bearing:+map.getBearing().toFixed(4)}:{}),selection:atlasMode==='china'?selected?.layer.feature.properties.adcode:currentAtlas()?.getSelection(),scope:currentAtlas()?.getScope?.(),mode:currentAtlas()?.getMode?.()||($('mode-province').getAttribute('aria-pressed')==='true'?1:2),locked:$('mode-lock').getAttribute('aria-pressed')==='true',language:currentAtlas()?.getLanguage?.()||window.AtlasLabels.getLanguage(),colorBy:window.AtlasRegionColorController?.getMetric()||'none',layers:Object.fromEntries(window.AtlasView.controls.filter(id=>$(id)).map(id=>[id,id==='satellite-opacity'?$(id).value:$(id).checked]))};}
-function viewHash(view){if(atlasMode==='russia'&&currentAtlas()?.historicalActive)return '#russia/history='+currentAtlas().historicalYear+'&view='+encodeURIComponent(JSON.stringify(view));return historyActive()&&chinaHistory.isRepublic?'#china/history=1949&view='+encodeURIComponent(JSON.stringify({...view,selection:chinaHistory.selection})):window.AtlasView.hashFor(view);}
+function viewHash(view){
+ // Local preferences can include controls for other countries. Only share this map.
+ const visible=new Set([...registry.countries[view.country].controls,'satellite-layer','satellite-opacity']);
+ const layers=Object.fromEntries(Object.entries(view.layers).filter(([id])=>visible.has(id)));
+ const year=historyActive()?chinaHistory.year:atlasMode==='russia'?currentAtlas()?.historicalYear:null;
+ const hash=window.AtlasView.hashFor({...view,layers,selection:historyActive()?chinaHistory.selection:view.selection});
+ return year&&hash?hash.replace('/view=','/history='+year+'&view='):hash;
+}
 window.AtlasFeedback.configureReports(()=>{
- const view=captureView(),url=new URL(location.href);view.layers=Object.fromEntries(Object.entries(view.layers).filter(([id])=>registry.countries[view.country].controls.includes(id)));url.hash=viewHash(view);
+ const view=captureView(),url=new URL(location.href);url.hash=viewHash(view);
  const sidebar=[...document.querySelectorAll('.sidebar')].find(node=>!node.hidden&&getComputedStyle(node).display!=='none');
  const place=view.selection?sidebar?.querySelector('.country-selection-heading h2')?.textContent.trim():'';
  return {country:registry.countries[view.country].en||view.country,place,selection:view.selection,center:view.center,zoom:view.zoom,url:url.href};
 });
-function saveView(force=false){if(!viewControlsReady||atlasStarting||restoringView||quiz.active||(!force&&cameraBusy)||countrySwitching)return;const view=captureView();try{window.AtlasView.write(view,localStorage);}catch{}if(location.hash.includes('/view='))history.replaceState(null,'',location.pathname+location.search+window.AtlasView.hashFor(view));}
+let followingLink=0;
+function saveView(force=false){
+ if(!viewControlsReady||atlasStarting||restoringView||quiz.active||(!force&&cameraBusy)||countrySwitching||countryLoadFailed)return;
+ const view=captureView();
+ try{window.AtlasView.write(view,localStorage);}catch{}
+ // A hash change can point at the next country before its map has loaded.
+ if(followingLink||force||map.isMoving()||window.AtlasEntry.fromHash(location.hash)!==atlasMode)return;
+ const hash=viewHash(view);
+ if(hash&&hash!==location.hash)history.replaceState(history.state,'',hash);
+}
 function saveViewSoon(){clearTimeout(viewSaveTimer);viewSaveTimer=setTimeout(saveView,180);}
 function readSavedView(){try{return window.AtlasView.read(atlasMode,localStorage);}catch{return null;}}
 async function restoreView(linked){
@@ -832,7 +856,7 @@ async function restoreView(linked){
  try{
   await window.AtlasRegionColorController?.setCountry(atlasMode,saved.colorBy);
   if(currentAtlas()?.setLanguage)currentAtlas().setLanguage(saved.language);else window.AtlasLabels.setLanguage(saved.language);
-  if(historyActive()){if(chinaHistory.isRepublic&&saved.selection?.startsWith('ROC-'))chinaHistory.selectPlace(saved.selection,false);}
+  if(historyActive()){if(saved.selection||chinaHistory.selection)chinaHistory.selectPlace(saved.selection||'',false);}
   else if(atlasMode==='china'){if(saved.selection&&!regionByCode.has(Number(saved.selection))&&!regionByCode.has(saved.selection))await loadChinaCounties();const layer=regionByCode.get(Number(saved.selection))||regionByCode.get(saved.selection);if(layer)await selectRegion(layer,layer.feature.properties.provinceCode||layer.feature.properties.adcode,false);}
   else await currentAtlas().restore(saved.selection,saved.scope);
   for(const [id,value] of Object.entries(saved.layers)){const el=$(id);if(!el)continue;if(id==='satellite-opacity'){el.value=value;el.dispatchEvent(new Event('input'));}else{el.checked=value;el.dispatchEvent(new Event('change'));}}
@@ -856,19 +880,28 @@ function setupViewControls(){
   const status=document.createElement('p');status.setAttribute('role','status');status.className='quiz-note';
   const sharedLink=document.createElement('a');sharedLink.textContent='Open shared view';sharedLink.hidden=true;
   const fallback=document.createElement('input');fallback.readOnly=true;fallback.hidden=true;fallback.setAttribute('aria-label','Map view link');
-  share.onclick=async()=>{const url=new URL(location.href);url.hash=window.AtlasView.hashFor(captureView());sharedLink.href=url.href;sharedLink.hidden=false;try{await navigator.clipboard.writeText(url.href);status.textContent='Map view link copied.';}catch{fallback.value=url.href;fallback.hidden=false;fallback.select();status.textContent='Copy this link to share the same map view.';}};
+  share.onclick=async()=>{const url=new URL(location.href);url.hash=viewHash(captureView());sharedLink.href=url.href;sharedLink.hidden=false;try{await navigator.clipboard.writeText(url.href);status.textContent='Map view link copied.';}catch{fallback.value=url.href;fallback.hidden=false;fallback.select();status.textContent='Copy this link to share the same map view.';}};
   section.append(label,share,status,sharedLink,fallback);target.append(section);
  }
  window.AtlasLabels.setLanguage(window.AtlasLabels.getLanguage());if(viewControlsReady)return;viewControlsReady=true;document.addEventListener('change',saveViewSoon);document.addEventListener('input',saveViewSoon);document.addEventListener('click',saveViewSoon);map.on('moveend',saveViewSoon);window.addEventListener('pagehide',()=>saveView(true));
 }
 async function followPlaceLink(){
+ followingLink++;
+ try{return await applyPlaceLink();}
+ finally{followingLink--;saveViewSoon();}
+}
+async function applyPlaceLink(){
  const hash=location.hash;
  const russian=/^#russia\/history=(\d+)(?:&view=(.*))?$/.exec(hash),oldSoviet=/^#soviet-union-1988(?:\/view=(.*))?$/i.exec(hash);
  if((russian||oldSoviet)&&allReady&&!quiz.active){
   if(atlasMode!=='russia'&&!await changeAtlas('russia',false))return;
   await currentAtlas().setHistoryYear(oldSoviet?1988:+russian[1]);
   const encoded=russian?.[2]||oldSoviet?.[1];
-  if(encoded?.length<10000){let saved;try{const view=JSON.parse(decodeURIComponent(encoded));if(oldSoviet){view.country='russia';view.scope='history';view.layers=Object.fromEntries(Object.entries(view.layers||{}).map(([id,value])=>[id.replace(/^su-/,'ru-'),value]));}saved=window.AtlasView.validate(view);}catch{}if(saved?.country==='russia'){await restoreView(saved);await currentAtlas().setHistoryYear(oldSoviet?1988:+russian[1]);}}
+  if(encoded?.length<10000){
+   let saved=window.AtlasView.fromHash('#russia/view='+encoded);
+   if(oldSoviet)try{const view=JSON.parse(decodeURIComponent(encoded));view.country='russia';view.scope='history';view.layers=Object.fromEntries(Object.entries(view.layers||{}).map(([id,value])=>[id.replace(/^su-/,'ru-'),value]));saved=window.AtlasView.validate(view);}catch{}
+   if(saved?.country==='russia'){await restoreView(saved);await currentAtlas().setHistoryYear(oldSoviet?1988:+russian[1]);}
+  }
   return;
  }
  const legacy=/^#china-1949(?:\/view=(.*))?$/i.exec(hash);
@@ -879,15 +912,24 @@ async function followPlaceLink(){
    await view.set(true,legacy?1949:+historical[1]);
    const encoded=legacy?.[1]||historical?.[2];
    if(encoded?.length<10000){
-    let saved;try{const old=JSON.parse(decodeURIComponent(encoded));saved=window.AtlasView.validate({...old,country:'china',layers:{...old.layers,...(legacy&&typeof old.layers?.['roc-capital-layer']==='boolean'?{'capital-layer':old.layers['roc-capital-layer']}:{})}});}catch{}
-    if(saved){await restoreView(saved);history.replaceState(null,'',viewHash(captureView()));return true;}
+    let saved=window.AtlasView.fromHash('#china/view='+encoded);
+    if(legacy)try{const old=JSON.parse(decodeURIComponent(encoded));saved=window.AtlasView.validate({...old,country:'china',layers:{...old.layers,...(legacy&&typeof old.layers?.['roc-capital-layer']==='boolean'?{'capital-layer':old.layers['roc-capital-layer']}:{})}});}catch{}
+    if(saved)await restoreView(saved);
    }
+   return true;
   }).catch(()=>historyStatus('Historical boundaries could not load.'));
   return;
  }
  const routeCountry=window.AtlasEntry.fromHash(location.hash);if(routeCountry&&!window.AtlasDev.allows(routeCountry)){window.AtlasEntry.remember(atlasMode,{preservePlace:false});return;}
   const shared=window.AtlasView.fromHash(location.hash);
-  if(shared&&allReady){await atlasesSetup;if(shared.country!==atlasMode)await changeAtlas(shared.country,false);await restoreView();return;}
+  if(shared&&allReady){
+   await atlasesSetup;
+   if(location.hash!==hash||quiz.active)return;
+   if(shared.country!==atlasMode&&!await changeAtlas(shared.country,false))return;
+   if(historyActive())chinaHistory.leave();
+   if(location.hash===hash)await restoreView(shared);
+   return;
+  }
   const country=window.AtlasEntry.fromHash(location.hash);
   if(country&&!location.hash.includes('place=')){
     if(!allReady)return;if(country!==atlasMode)await atlasesSetup;
@@ -921,7 +963,7 @@ $('mode-lock').onclick=()=>{const locked=$('mode-lock').getAttribute('aria-press
 $('tab-extra').onclick=()=>showPanel('extra');$('tab-explore').onclick=()=>showPanel('explore');$('tab-layers').onclick=()=>showPanel('layers');$('tab-quiz').onclick=()=>openChinaQuiz();
 // Clear a map selection from any focused control without moving the camera.
 document.addEventListener('keydown',event=>{
- if(event.key!=='Escape'||event.isComposing||event.target.closest?.('.details-resizable')||document.querySelector('dialog[open], [popover]:popover-open')||atlasStarting||countrySwitching||quiz.active)return;
+ if(event.key!=='Escape'||event.isComposing||event.target.closest?.('.details-resizable, #country-menu')||document.querySelector('dialog[open], [popover]:popover-open')||atlasStarting||countrySwitching||quiz.active)return;
  if(cameraBusy){cancelNavigation();const epoch=navigationEpoch;void motionRenderer.end({interactive:true}).then(()=>{if(epoch===navigationEpoch)unlockCamera();});}
  clearHover();
  if(atlasMode==='china'){

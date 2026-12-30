@@ -10,6 +10,16 @@ for(const country of ['brazil','uruguay','argentina']){
  assert.deepEqual(fromHash(hashFor(preview)),validate(preview),'South American views round-trip without Asian extent restrictions');
 }
 assert.deepEqual(fromHash(hashFor(view)),validate(view));
+assert.deepEqual(fromHash('#korea/view='+encodeURIComponent(JSON.stringify(view))),validate(view),'Existing shared links still open');
+assert.equal(fromHash('#korea/view=5,,129'),null);
+assert.equal(fromHash('#korea/view=5,91,129'),null);
+assert.equal(fromHash('#korea/view=5,33,129&layers=evil').layers.evil,undefined);
+for(const country of AtlasCountries.ids){
+ const {controls,view:options}=AtlasCountries.countries[country];
+ const layers=Object.fromEntries(controls.map((id,index)=>[id,id==='satellite-opacity'?'65':index%2===0]));
+ const example={...view,country,layers,scope:options.scopes[0],selection:'A+B & 1/2',bearing:15,colorBy:'population'};
+ assert.deepEqual(fromHash(hashFor(example)),validate(example),country+' camera, selection, scope and display controls round-trip');
+}
 const cityView={...view,country:'argentina',center:[-60.65,-32.95],selection:'AR-CITY-03',scope:'cities'};
 cityView.layers={...cityView.layers,'south-city-dots':false};
 assert.equal(fromHash(hashFor(cityView)).layers['ar-reference-points'],false,'Hidden city dots persist in shared and saved views');
@@ -26,7 +36,7 @@ const source=fs.readFileSync('dist/app.js','utf8');assert(source.includes("if(in
 console.log('View links, bounded state, country isolation, blocked storage, label languages, collision priority and country-first loading passed.');
 import vm from 'node:vm';
 let releasePreview,beginCalls=0,unlocks=0;const moves=[],events=new Map();
-const fakeMap={stop(){events.get('moveend')?.();},getCanvas:()=>({addEventListener(){}}),cameraForBounds:b=>({center:b,zoom:6}),project:c=>({x:c[0],y:c[1]}),getContainer:()=>({clientWidth:800,clientHeight:600}),getZoom:()=>6,once:(name,fn)=>events.set(name,fn),off:(name,fn)=>{if(events.get(name)===fn)events.delete(name);},flyTo:options=>moves.push({kind:'fly',...options}),easeTo:options=>moves.push({kind:'ease',...options})};
+const fakeMap={on(){},stop(){events.get('moveend')?.();},getCanvas:()=>({addEventListener(){}}),cameraForBounds:b=>({center:b,zoom:6}),project:c=>({x:c[0],y:c[1]}),getContainer:()=>({clientWidth:800,clientHeight:600}),getZoom:()=>6,once:(name,fn)=>events.set(name,fn),off:(name,fn)=>{if(events.get(name)===fn)events.delete(name);},flyTo:options=>moves.push({kind:'fly',...options}),easeTo:options=>moves.push({kind:'ease',...options})};
 const nav=vm.createContext({window:{addEventListener(){},AtlasCameraFit:{cameraForBounds}},registry:{countries:{china:{}}},atlasMode:"china",map:fakeMap,zoomLock:null,updateLabels(){},motionRenderer:{begin(){beginCalls++;return new Promise(resolve=>releasePreview=resolve);},end:async()=>{}},navigationOptions:()=>({}),reducedMotion:{matches:false},atlasStarting:false,restoringView:false,lockCamera(){},unlockCamera(){unlocks++;},saveViewSoon(){},setTimeout:()=>1,clearTimeout(){},console});
 vm.runInContext('let finishNavigation;'+source.slice(source.indexOf('let navigationEpoch='),source.indexOf('function fitHome(')),nav);
 const first=nav.navigateBounds([410,310]);const second=nav.navigateBounds([1600,300]);releasePreview();
@@ -54,7 +64,7 @@ console.log('The bottom parent/overview control requests explicit navigation in 
 {
  // A stalled flight (throttled background tab) must land on its target, never stay over the previous country.
  let timeout;const jumps=[],stalledEvents=new Map();
- const stalledMap={getCanvas:()=>({addEventListener(){}}),stop(){},jumpTo(camera){jumps.push(camera);stalledEvents.get('moveend')?.();},cameraForBounds:b=>({center:b,zoom:5}),project:c=>({x:c[0],y:c[1]}),getContainer:()=>({clientWidth:800,clientHeight:600}),getZoom:()=>4,once:(name,fn)=>stalledEvents.set(name,fn),off:(name,fn)=>{if(stalledEvents.get(name)===fn)stalledEvents.delete(name);},flyTo(){},easeTo(){}};
+ const stalledMap={on(){},getCanvas:()=>({addEventListener(){}}),stop(){},jumpTo(camera){jumps.push(camera);stalledEvents.get('moveend')?.();},cameraForBounds:b=>({center:b,zoom:5}),project:c=>({x:c[0],y:c[1]}),getContainer:()=>({clientWidth:800,clientHeight:600}),getZoom:()=>4,once:(name,fn)=>stalledEvents.set(name,fn),off:(name,fn)=>{if(stalledEvents.get(name)===fn)stalledEvents.delete(name);},flyTo(){},easeTo(){}};
  const stalled=vm.createContext({window:{addEventListener(){},AtlasCameraFit:{cameraForBounds}},registry:{countries:{china:{}}},atlasMode:"china",map:stalledMap,zoomLock:null,updateLabels(){},motionRenderer:{begin:async()=>{},end:async()=>{}},navigationOptions:()=>({}),reducedMotion:{matches:false},atlasStarting:false,restoringView:false,lockCamera(){},unlockCamera(){},saveViewSoon(){},setTimeout:fn=>{timeout=fn;return 1;},clearTimeout(){},console});
  vm.runInContext('let finishNavigation;'+source.slice(source.indexOf('let navigationEpoch='),source.indexOf('function fitHome(')),stalled);
  const flight=stalled.navigateBounds([104,35]);await new Promise(setImmediate);timeout();

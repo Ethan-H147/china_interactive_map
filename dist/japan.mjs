@@ -1,7 +1,7 @@
 import {bilingualText,splitMetadata} from './inline-typography.mjs';
 import {withTelephoneAreas} from './telephone-areas.mjs';
 import {onMapHover} from './pointer-performance.mjs';
-import {createCountryPage,setSubdivisionHeading,setRegionBreadcrumb,showCountryPanel,setPlaceArticle,wikipediaLookup} from './country-page.mjs';
+import {createCountryPage,setSubdivisionHeading,setRegionBreadcrumb,showCountryPanel,setPlaceArticle,wikipediaArticle} from './country-page.mjs';
 import {createPlacePronunciation} from './place-pronunciation.mjs';
 import {loadJapanLocalFacts,releaseJapanLocalFacts,japanPopulation,japanLocalStatistics} from './japan-local-facts.mjs';
 import {japanComparisonProfile} from './compare.mjs';
@@ -101,10 +101,10 @@ export async function addJapanPortal(map,host){
   if(p.level===1){
    setPlaceArticle($('selection-name'),r.article);
    setPlaceArticle($('selection-local'),'https://ja.wikipedia.org/wiki/'+encodeURIComponent(p.ja));
-  }else if(p.level===3||p.kind==='Special ward'){
-   const city=p.level===3?index.get(p.parent):prefecture;
-   setPlaceArticle($('selection-name'),wikipediaLookup('en',p.en+(p.level===3?'-ku, ':', ')+(p.level===3?city.en:'Tokyo')));
-   if(p.level===3)setPlaceArticle($('selection-local'),wikipediaLookup('ja',p.ja+' ('+city.ja+')'));
+  }else if(catalogue.articles?.[p.id]){
+   const {en,ja}=catalogue.articles[p.id];
+   setPlaceArticle($('selection-name'),wikipediaArticle('en',en));
+   setPlaceArticle($('selection-local'),wikipediaArticle('ja',ja));
   }
 
   localChildren(p);$('tab-explore').hidden=false;panel('explore');sidebar.querySelector('.sidebar-scroll').scrollTop=0;

@@ -9,7 +9,7 @@ Only rendered center dots belong here. A string that is split into CSS divider n
 | 11 | Sports hover details: city · stadium | `dist/city-quiz.mjs` |
 | 14 | Click-quiz summary: correct · incorrect · answers shown | `dist/first-level-quiz.mjs` |
 | 15 | Naming summary: number named · without hints · time; Practice · scope | `dist/name-quiz.mjs`, `dist/first-level-quiz.mjs` |
-| 16 | Personal best: score · fastest perfect time | `dist/first-level-quiz.mjs`, `dist/name-quiz.mjs` |
+| 16 | Naming personal best: score · fastest perfect time | `dist/name-quiz.mjs` |
 | 17 | Included league and count: 2. Bundesliga · 18 | `dist/city-quiz.mjs` |
 | 18 | Football season · coverage note | `dist/city-quiz.mjs` |
 | 19 | Highest level · level name | `dist/city-quiz.mjs` |

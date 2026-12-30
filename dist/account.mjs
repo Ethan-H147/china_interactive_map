@@ -5,7 +5,7 @@ import {mountQuizDashboard} from './quiz-dashboard.mjs';
 // A missing font must never prevent sign-in.
 if(document.fonts)void Promise.allSettled([
  document.fonts.load('570 1em Bitter'),
- document.fonts.load('400 1em "IBM Plex Sans"')
+ document.fonts.load('400 1em "Atlas Sans"')
 ]);
 const trigger=document.getElementById('account-open');
 const headerName=document.getElementById('account-header-name');
@@ -17,7 +17,7 @@ dialog.innerHTML=`<header class="account-heading"><div><h2 id="account-title">Si
 <form id="account-form"><label id="account-signup-name-label" for="account-signup-name" hidden>Account name<input id="account-signup-name" name="display-name" type="text" autocomplete="nickname" maxlength="40"></label><label id="account-email-label" for="account-email">Email<input id="account-email" name="email" type="email" autocomplete="username" required maxlength="254"></label><label id="account-password-label" for="account-password">Password<input id="account-password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label><label id="account-confirm-label" for="account-confirm" hidden>Confirm password<input id="account-confirm" name="confirm-password" type="password" autocomplete="new-password" maxlength="128"></label><button class="account-primary" id="account-submit" type="submit">Sign in</button></form>
 <div id="account-signed-in" hidden><div class="account-sections" aria-label="Your account"><button type="button" data-account-section="quizzes" aria-pressed="true">Quiz dashboard</button><button type="button" data-account-section="profile" aria-pressed="false">Profile</button></div><section id="account-quizzes"></section><section id="account-profile-section" hidden><p class="account-caption">Signed in as</p><p id="account-identity"></p><form id="account-profile"><label for="account-name">Account name<input id="account-name" name="display-name" type="text" autocomplete="nickname" required maxlength="40" placeholder="Choose an account name"></label><button class="account-primary" id="account-save-name" type="submit">Save name</button></form><button class="account-secondary" type="button" id="account-signout">Sign out</button></section></div>
 <p id="account-message" role="status" aria-live="polite" hidden></p><div class="account-links"><button type="button" id="account-forgot">Forgot password?</button><button type="button" id="account-back" hidden>Back to sign in</button><button type="button" id="account-resend" hidden>Resend confirmation email</button></div>
-<p class="account-local-note">Settings and quiz records sync when signed in. Unfinished rounds are saved on this device.</p></div>`;
+</div>`;
 document.body.append(dialog);
 const $=id=>dialog.querySelector('#account-'+id),form=$('form');
 const dashboard=mountQuizDashboard($('quizzes'),{play:detail=>{dialog.close();globalThis.dispatchEvent(new CustomEvent('atlas-quiz-open',{detail}));}});

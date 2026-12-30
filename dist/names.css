@@ -5,7 +5,7 @@
 @font-face{font-family:'Noto Sans Lisu';src:url('vendor/noto-sans-lisu.ttf') format('truetype');font-weight:100 900;font-display:swap}
 @font-face{font-family:'Noto Sans Tai Le';src:url('vendor/noto-sans-tai-le.ttf') format('truetype');font-display:swap}
 @font-face{font-family:'Noto Sans New Tai Lue';src:url('vendor/noto-sans-new-tai-lue.ttf') format('truetype');font-weight:100 900;font-display:swap}
-#selection-kind{display:block;font-size:10px;letter-spacing:.8px;line-height:1.5;margin-bottom:12px}
+#selection-kind{display:block;line-height:1.5;margin-bottom:12px}
 #selection-name{font-size:36px;line-height:1.16;letter-spacing:-.5px;margin:0 0 8px;overflow-wrap:break-word;text-wrap:balance}
 #selection-name.long-name{font-size:28px;letter-spacing:-.25px}
 #selection-chinese{font-family:KaiTi,STKaiti,'Microsoft YaHei',serif;font-size:25px;line-height:1.45;letter-spacing:0;margin:0;color:var(--red);overflow-wrap:anywhere}

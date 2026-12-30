@@ -7,6 +7,11 @@ const articles=new WeakMap();
 export function setPlaceArticle(element,url){
  if(element.firstChild&&url)articles.set(element.firstChild,url);
 }
+export function wikipediaArticle(language,title){
+ const [page,section]=title.split('#');
+ const slug=value=>encodeURIComponent(value.replaceAll(' ','_'));
+ return 'https://'+language+'.wikipedia.org/wiki/'+slug(page)+(section?'#'+slug(section):'');
+}
 export function wikipediaLookup(language,title){
  // Go directly to a matching title or redirect, with search for unknown titles.
  return 'https://'+language+'.wikipedia.org/w/index.php?go=Go&search='+encodeURIComponent(title);

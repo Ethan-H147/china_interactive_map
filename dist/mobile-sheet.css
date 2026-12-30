@@ -15,7 +15,7 @@
     height: 48px; min-height: 0; flex-wrap: nowrap; padding: 0; gap: 8px; border: 0; background: transparent; pointer-events: none;
   }
   .site-header > * { pointer-events: auto; }
-  .country-menu { left: 0; right: 0; width: auto; max-height: calc(100dvh - var(--country-menu-top, 120px) - env(safe-area-inset-bottom, 0px) - 12px); }
+  .country-menu { left: 0; right: 0; width: auto; max-height: calc(var(--country-viewport, 100dvh) - var(--country-menu-top, 120px) - env(safe-area-inset-bottom, 0px) - 12px); }
   .site-header h1 {
     flex: 1; min-width: 0; height: 48px; box-sizing: border-box; padding: 0; gap: 8px; align-items: center;
     border: 1px solid var(--line); border-radius: 24px; background: var(--paper); box-shadow: 0 4px 16px rgba(23, 32, 25, .1);
@@ -28,7 +28,7 @@
   .site-header .country-switch-chevron { top: 0; }
   html body .site-header .country-switch #atlas-title-english[data-wrap] {
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal;
-    overflow:hidden; font-size:15px !important; line-height:1.18;
+    overflow:hidden; font-size:15px !important; line-height:1.28;
   }
   body[data-atlas=singapore] .country-switch-chevron { grid-row: 1; }
   .site-header #atlas-title-local:not(:empty) { display: inline; }
@@ -177,7 +177,7 @@
   html[data-sheet="peek"] .sidebar-scroll { visibility: hidden; }
   /* Credits and links live at the end of the expanded sheet only. */
   html:not([data-sheet="full"]) .sidebar-footer { display: none; }
-  html[data-sheet=full] .sidebar:not([hidden]) .sidebar-footer {
+  html[data-sheet=full] .sidebar:not([hidden],[data-searching]) .sidebar-footer {
     display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0 12px;
     padding: 3px calc(16px + env(safe-area-inset-right, 0px)) 3px calc(16px + env(safe-area-inset-left, 0px));
   }
@@ -197,9 +197,30 @@
   .sidebar:not([hidden]), .map-shell { transition: none; }
 }
 
-/* Native page scaling stays off on touch screens; the map handles its own pinch gesture. */
+/* Match the country-page selector so the field is full size BEFORE Safari
+   decides whether to zoom. Include phones in landscape and touch tablets. */
+@media (max-width: 760px), (any-pointer: coarse), (max-height: 540px) {
+  [data-country-page] .sidebar-tools .search-wrap input[type=search],
+  .sidebar .name-entry input, #atlas-account .quiz-country-search input,
+  #region-comparison .comparison-pickers input, .atlas-command input, .atlas-report textarea {
+    font-size: max(16px, 1rem);
+  }
+}
+@media (max-width: 760px) {
+  /* Move the search field into place before the OS pans to the insertion point. */
+  .sidebar[data-searching], html[data-keyboard] .sidebar:not([hidden]) { transition: none; }
+  .sidebar[data-searching] .search-wrap {display:flex;align-items:center;gap:10px}
+  .sidebar[data-searching] .search-wrap input {flex:1;min-width:0}
+  .sidebar .search-cancel {flex:none;min-height:44px;padding:0 2px;background:none;color:var(--red);font-size:16px}
+  html[data-sheet=full] .sidebar[data-searching] .sidebar-footer {display:none}
+}
+/* At normal scale MapLibre owns map pinch. If the browser has already
+   magnified the page, allow a pinch back out over the surrounding UI. */
 @media (any-pointer: coarse) {
-  html, body { touch-action: pan-x pan-y; }
+  html:not([data-page-zoomed]), html:not([data-page-zoomed]) body { touch-action: pan-x pan-y; }
+  html[data-page-zoomed] .sidebar-tools,
+  html[data-page-zoomed] :is(.sidebar,#china-sidebar) .sidebar-tools .panel-tabs,
+  html[data-page-zoomed] .sidebar-tools .panel-tabs button {touch-action:manipulation}
 }
 
 /* Keep the header controls legible over pale imagery and busy labels. */
@@ -259,8 +280,14 @@
   .sidebar .pronunciation-button svg {width:19px;height:19px}
   .sidebar-tools [id$=search-results]:not([hidden]) {overscroll-behavior:contain;overflow-y:auto;max-height:min(260px,calc(var(--sheet-height) - 146px))}
   html[data-keyboard] .sidebar:not([hidden]) .sidebar-footer {display:none}
-  html[data-keyboard] .sidebar .sidebar-tools:has(input[type=search]:focus) .panel-tabs {display:none}
-  html[data-keyboard] .sidebar .sidebar-tools [id$=search-results] {max-height:max(44px,calc(var(--sheet-height) - 100px))}
+  html[data-keyboard] .sidebar[data-searching] .panel-tabs {display:none}
+  /* Country styles use ID selectors with fixed heights. Keep the list itself
+     scrollable above the keyboard, including on short landscape screens. */
+  :is(#china-sidebar,.sidebar)[data-searching] .sidebar-tools [id$=search-results] {
+    max-height:clamp(44px,calc(var(--sheet-height) - 94px),260px);
+    overflow-y:auto;
+    touch-action:pan-y pinch-zoom;
+  }
   .quiz-dashboard .quiz-trophy-card-body>strong {overflow-wrap:anywhere}
   .settings-content .settings-row {min-height:44px}
   #atlas-settings .settings-footer button {min-height:44px}
@@ -333,9 +360,9 @@
   .sidebar .sidebar-tools .search-wrap {min-width:0}
   .sidebar-tools .search-wrap input {width:100%;min-width:0}
   .sidebar .sidebar-tools [id$=search-results]:not([hidden]):not(:empty) {grid-column:1/-1;grid-row:2;max-height:calc(var(--sheet-height) - 152px);margin:0}
-  .sidebar:not([data-quiz=true]) .sidebar-tools:has(input[type=search]:focus) {display:block}
-  .sidebar .sidebar-tools:has(input[type=search]:focus) .panel-tabs {display:none}
-  html[data-sheet=full] .sidebar:not([hidden]) .sidebar-footer {display:flex;flex-flow:row nowrap;justify-content:space-between;gap:10px}
+  .sidebar[data-searching] .sidebar-tools {display:block}
+  .sidebar[data-searching] .sidebar-tools .panel-tabs {display:none}
+  html[data-sheet=full] .sidebar:not([hidden],[data-searching]) .sidebar-footer {display:flex;flex-flow:row nowrap;justify-content:space-between;gap:10px}
   .sidebar .sidebar-footer .atlas-community {width:auto;gap:16px}
   .sidebar[data-quiz-peek] .sidebar-scroll {padding-top:0}
   .sidebar[data-quiz-peek] .quiz-feedback {padding:6px 10px;margin:3px 0 6px}

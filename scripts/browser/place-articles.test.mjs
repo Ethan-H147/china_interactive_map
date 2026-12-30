@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-const places=[['china','510700'],['japan','JP-13'],['korea','KR-11'],['nigeria','NG025'],['singapore','SG-TM']];
+const places=[['china','510700'],['japan','JP-13'],['united-states','US-GA'],['korea','KR-11'],['nigeria','NG025'],['singapore','SG-TM']];
 export default places.map(([country,code])=>({name:'Ctrl-click place names in each Wikipedia language for '+country,options:{width:1280,height:900},async run(p,base){
  await p.send('Page.addScriptToEvaluateOnNewDocument',{source:'window.opened=[];window.open=(...args)=>window.opened.push(args)'});
  async function check(id,lang,title){
@@ -19,6 +19,7 @@ export default places.map(([country,code])=>({name:'Ctrl-click place names in ea
    const [[url,target,features]]=opened,article=new URL(url);
    assert.equal(target,'_blank');assert(features.includes('noopener'));
    assert.equal(article.origin,'https://'+lang+'.wikipedia.org');
+   if(['china','japan','united-states'].includes(country))assert(article.pathname.startsWith('/wiki/'),url);
    assert.equal(article.searchParams.get('search')||decodeURIComponent(article.pathname.slice(6)),title);
   }
   assert.equal(await p.evaluate(`getComputedStyle(document.querySelector('#${id}')).textDecorationLine`),'none');
@@ -37,6 +38,25 @@ export default places.map(([country,code])=>({name:'Ctrl-click place names in ea
   }else if(country==='japan'){
    await check('j-selection-name','en','Tokyo');
    await check('j-selection-local','ja','東京都');
+   await p.evaluate("currentAtlas().restore('JP-01101')");
+   await p.settle();
+   await check('j-selection-name','en','Chūō-ku,_Sapporo');
+   await check('j-selection-local','ja','中央区_(札幌市)');
+  }else if(country==='united-states'){
+   await check('us-name','en','Georgia_(U.S._state)');
+   for(const [id,title] of [
+    ['US-COUNTY-51099','King_George_County,_Virginia'],
+    ['US-PLACE-1772000','Springfield,_Illinois'],
+    ['US-PLACE-1268275','Springfield,_Florida'],
+    ['US-PLACE-0812387','Castle_Pines,_Colorado'],
+    ['US-PLACE-1782101','Wilmington,_Illinois'],
+    ['US-PLACE-0565630','Southside,_Independence_County,_Arkansas'],
+    ['US-PLACE-3651000','New_York_City']
+   ]){
+    await p.evaluate(`currentAtlas().restore('${id}')`);
+    await p.settle();
+    await check('us-name','en',title);
+   }
   }else if(country==='korea'){
    await check('k-selection-name','en','Seoul');
    await check('k-selection-chinese','ko','서울특별시');

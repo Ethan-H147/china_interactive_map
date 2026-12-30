@@ -34,7 +34,7 @@ html[data-reduce-motion] *,html[data-reduce-motion] *::before,html[data-reduce-m
 /* A small diagnostic overlay; sampling runs only while enabled and moving. */
 .settings-field small{display:block;margin-top:6px;color:var(--muted);font-size:12px;line-height:1.5}
 #rendering-reload{min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--red);font-size:13px}
-#map-performance{position:absolute;top:88px;right:16px;z-index:550;max-width:calc(100% - 32px);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);box-shadow:0 3px 12px #0001;font:12px/1.5 'Segoe UI',Arial,sans-serif;pointer-events:auto}
+#map-performance{position:absolute;top:88px;right:16px;z-index:550;max-width:calc(100% - 32px);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);box-shadow:0 3px 12px #0001;font:12px/1.5 var(--atlas-shell-font),Arial,sans-serif;pointer-events:auto}
 #map-performance output,#map-performance [data-perf-detail]{display:block;font-variant-numeric:tabular-nums}
 #map-performance [data-perf-detail]{color:var(--muted)}
 #map-performance>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
@@ -69,14 +69,14 @@ html[data-reduce-motion] *,html[data-reduce-motion] *::before,html[data-reduce-m
 }
 .sidebar :is(h3,h4){font-family:var(--atlas-heading-font)}
 :where(.country-selection-heading) > :where(p,.country-local,[id$="selection-local"]){
- font-family:'Segoe UI',Arial,'Microsoft YaHei',sans-serif;
+ font-family:var(--atlas-shell-font),Arial,'Microsoft YaHei',sans-serif;
 }
 
 /* The primary name uses the heading typeface; subtitles keep their usual font. */
 :root[data-local-name-first] .country-selection-heading> :is(p.country-local:not([hidden]):not(:empty),p[id$="selection-local"]:not([hidden]):not(:empty),p.korean-name:not([hidden]):not(:empty)),:root[data-local-name-first] .country-selection-heading>.china-name-audio>p:not(:empty){font-family:Georgia,'Times New Roman',serif!important}
-:root[data-local-name-first] .country-selection-heading:has(>p.country-local:not([hidden]):not(:empty),>p[id$="selection-local"]:not([hidden]):not(:empty),>p.korean-name:not([hidden]):not(:empty),>.china-name-audio>p:not(:empty))>h2{font-family:'Segoe UI',Arial,sans-serif!important}
+:root[data-local-name-first] .country-selection-heading:has(>p.country-local:not([hidden]):not(:empty),>p[id$="selection-local"]:not([hidden]):not(:empty),>p.korean-name:not([hidden]):not(:empty),>.china-name-audio>p:not(:empty))>h2{font-family:var(--atlas-shell-font),Arial,sans-serif!important}
 :root[data-local-name-first] #singapore-sidebar .country-selection-heading>h2{font-family:Georgia,'Times New Roman',serif!important}
-:root[data-local-name-first] #singapore-sidebar .country-selection-heading>p.country-local{font-family:'Segoe UI',Arial,sans-serif!important}
+:root[data-local-name-first] #singapore-sidebar .country-selection-heading>p.country-local{font-family:var(--atlas-shell-font),Arial,sans-serif!important}
 /* Keep the same title and subtitle spacing in either name order. */
 .country-selection-heading:has(>p.country-local:not([hidden]):not(:empty),>p[id$="selection-local"]:not([hidden]):not(:empty),>p.korean-name:not([hidden]):not(:empty),>.china-name-audio>p:not(:empty)){display:flex;flex-direction:column;align-items:stretch}
 .country-selection-heading:has(>p.country-local:not([hidden]):not(:empty),>p[id$="selection-local"]:not([hidden]):not(:empty),>p.korean-name:not([hidden]):not(:empty),>.china-name-audio>p:not(:empty))>h2{margin:11px 0 14px}

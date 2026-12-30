@@ -17,7 +17,7 @@ export default [
   await p.open(base,'#united-kingdom');await p.evaluate("AtlasSettings.setSettings({motion:'reduce'})");
   for(const country of ['united-kingdom','egypt','fiji','equatorial-guinea']){
    if(country!=='united-kingdom'){await p.evaluate('changeAtlas('+JSON.stringify(country)+',false)');await p.settle();}
-   for(const family of ['Arial','Segoe UI']){
+   for(const family of ['Arial','Segoe UI','Atlas Sans']){
     const ink=await p.evaluate(`(()=>{const e=document.getElementById('atlas-title-english');e.style.fontFamily=${JSON.stringify(family)};const s=getComputedStyle(e),r=e.getBoundingClientRect(),c=document.createElement('canvas').getContext('2d');c.font=s.font;const m=c.measureText(e.textContent),baseline=(parseFloat(s.lineHeight)-m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2+m.fontBoundingBoxAscent;return{top:baseline-m.actualBoundingBoxAscent,bottom:baseline+m.actualBoundingBoxDescent,height:r.height,pill:document.querySelector('.site-header h1').getBoundingClientRect().height}})()`);
     assert(ink.top>=0,country+' '+family+' ascenders');assert(ink.bottom<=ink.height-.4,country+' '+family+' descenders');assert(ink.height<ink.pill-8);
    }

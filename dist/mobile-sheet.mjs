@@ -6,6 +6,7 @@ const query = matchMedia('(max-width: 760px)');
 const root = document.documentElement;
 const states = ['peek', 'half', 'full'];
 let state = 'peek', drag = null;
+let search = null;
 
 const visibleSidebar = () => [...document.querySelectorAll('aside.sidebar')].find(a => !a.hidden && getComputedStyle(a).display !== 'none');
 // During a round, the tucked-away sheet still shows the question, answer box and its buttons.
@@ -70,6 +71,7 @@ function fitControls(sheet) {
 }
 function apply(next, px) {
   if (!query.matches) return;
+  if (search && px === undefined && (next !== 'full' || search.aside !== visibleSidebar())) endSearch(true);
   placeHistoricalControl();
   document.querySelectorAll('aside.sidebar').forEach(ensureHandle);
   const h = heights(), quiz = !!visibleSidebar()?.hasAttribute('data-quiz-peek');
@@ -135,11 +137,58 @@ document.addEventListener('keydown', event => {
 document.addEventListener('keyup', event => { if (query.matches && event.key === ' ' && event.target.closest?.('.sheet-handle')) event.preventDefault(); });
 addEventListener('pointercancel', event => { if (drag && event.pointerId === drag.pointer) { drag = null; delete root.dataset.sheetDragging; apply(state); } });
 
-// Search fills the screen; choosing a tab opens the sheet.
-document.addEventListener('focusin', event => { if (query.matches && event.target.matches?.('aside.sidebar .sidebar-tools input')) apply('full'); });
+// Keep Cancel available even when dismissing the keyboard blurs the input.
+function endSearch(clear) {
+  if (!search) return;
+  const {input, aside, cancel} = search;
+  search = null;
+  input.blur();
+  cancel.remove();
+  delete aside.dataset.searching;
+  if (clear && input.value) {
+    input.value = '';
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+  }
+}
+function cancelSearch() {
+  if (!search) return;
+  const {previous} = search;
+  endSearch(true);
+  apply(previous);
+}
+// Keep focus until click. Otherwise the keyboard can close on mousedown,
+// moving a scrolled result out from under the tap before it is selected.
+document.addEventListener('mousedown', event => {
+  if (event.button === 0 && search && document.activeElement === search.input &&
+      event.target.closest?.('.sidebar[data-searching] :is(.search-result,.search-cancel)')) {
+    event.preventDefault();
+  }
+});
+document.addEventListener('focusin', event => {
+  const input = event.target;
+  if (!query.matches || !input.matches?.('aside.sidebar .sidebar-tools .search-wrap input')) return;
+  if (search?.input !== input) {
+    endSearch(true);
+    const aside = input.closest('aside'), cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'search-cancel';
+    cancel.textContent = 'Cancel';
+    cancel.addEventListener('click', cancelSearch);
+    search = {input, aside, cancel, previous: state === 'half' ? 'half' : 'peek'};
+    aside.dataset.searching = '';
+    input.after(cancel);
+  }
+  apply('full');
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.isComposing || !search || search.input !== event.target) return;
+  event.preventDefault();
+  cancelSearch();
+}, true);
 document.addEventListener('click', event => {
   const tab = event.target.closest?.('aside.sidebar .panel-tabs button');
   if (!tab) return;
+  endSearch(true);
   tab.closest('aside').querySelector('.sidebar-scroll')?.scrollTo(0, 0);
   if (query.matches) atLeast('half');
 });
@@ -149,8 +198,10 @@ const selected = () => { const crumb = document.getElementById('breadcrumb-regio
 let wasSelected = false;
 // Reselecting the same search result leaves the breadcrumb text unchanged.
 document.addEventListener('click', event => {
-  if (query.matches && state === 'full' && selected() && event.target.closest?.('aside.sidebar .search-result')) apply('half');
-});
+  if (!query.matches || state !== 'full' || !event.target.closest?.('aside.sidebar .search-result')) return;
+  endSearch(false);
+  if (selected()) apply('half');
+}, true);
 new MutationObserver(records => {
   if (!query.matches) return;
   const nowSelected = selected();
@@ -276,14 +327,21 @@ syncLevels();
 
 addEventListener('resize', () => { placeBelowHeader(); syncLevels(); fitKeyboard(); apply(state); });
 
-// The on-screen keyboard lifts only the sheet. The browser would otherwise scroll the whole
-// page up to reveal the focused field, taking the header and map with it.
+// Both focus zoom and the keyboard shrink visualViewport. Only the keyboard
+// removes height once the browser scale is factored out.
 const viewport = globalThis.visualViewport;
+const pageZoomed = () => (viewport?.scale || 1) > 1.01;
+function restorePagePosition() {
+  if (query.matches && !pageZoomed() && (scrollX || scrollY)) scrollTo(0, 0);
+}
 function fitKeyboard() {
-  const next = query.matches && viewport ? Math.max(0, Math.round(screenHeight() - viewport.height)) : 0;
+  root.toggleAttribute('data-page-zoomed', pageZoomed());
+  const editing = document.activeElement?.matches('aside.sidebar :is(input,textarea,[contenteditable=true])');
+  const next = query.matches && viewport && editing
+    ? Math.round(screenHeight() - viewport.height * (viewport.scale || 1)) : 0;
   // Small differences are browser toolbars settling, not a keyboard.
   const open = next > 120 ? next : 0;
-  if (query.matches && (scrollX || scrollY)) scrollTo(0, 0);
+  restorePagePosition();
   if (open === keyboard) return;
   keyboard = open;
   root.style.setProperty('--keyboard-inset', open + 'px');
@@ -293,11 +351,18 @@ function fitKeyboard() {
 }
 viewport?.addEventListener('resize', fitKeyboard);
 viewport?.addEventListener('scroll', fitKeyboard);
-addEventListener('scroll', () => { if (query.matches && (scrollX || scrollY)) scrollTo(0, 0); });
+addEventListener('scroll', restorePagePosition);
+addEventListener('pageshow', fitKeyboard);
+for (const type of ['focusin', 'focusout']) {
+  document.addEventListener(type, () => requestAnimationFrame(fitKeyboard));
+}
 query.addEventListener('change', () => {
+  if (!query.matches) endSearch(false);
+  fitKeyboard();
   if (query.matches) apply(state);
   else { drag = null; delete root.dataset.sheetDragging; delete root.dataset.sheet; delete root.dataset.controls; root.style.removeProperty('--sheet-height'); placeHistoricalControl(); }
 });
+fitKeyboard();
 if (query.matches) apply('peek');
 
 // Camera flights keep the selected region above the half-open sheet.
@@ -333,7 +398,7 @@ export async function collapse(){
  if(!(globalThis.AtlasSettings?.prefersReducedMotion?.()??matchMedia('(prefers-reduced-motion: reduce)').matches))await new Promise(resolve=>setTimeout(resolve,300));
 }
 
-// Keep multi-touch outside the map from scaling the browser viewport.
+// Prevent accidental UI pinch at normal scale, but never trap an enlarged page.
 // Touch.target keeps the gesture's starting surface even if a finger moves elsewhere.
 const mapCanvasTouch = target => !!target?.closest?.('#map canvas.maplibregl-canvas');
 let screenTouches = 0, uiPinch = false;
@@ -341,7 +406,7 @@ function guardPagePinch(event) {
   screenTouches = event.touches.length;
   if (screenTouches < 2) { uiPinch = false; return; }
   uiPinch = ![...event.touches].every(touch => mapCanvasTouch(touch.target));
-  if (uiPinch && event.cancelable) event.preventDefault();
+  if (uiPinch && !pageZoomed() && event.cancelable) event.preventDefault();
 }
 for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
   document.addEventListener(type, guardPagePinch, {capture: true, passive: false});
@@ -349,7 +414,7 @@ for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
 // Safari also emits GestureEvents. Desktop trackpad gestures keep their existing behavior.
 for (const type of ['gesturestart', 'gesturechange']) {
   document.addEventListener(type, event => {
-    if (!matchMedia('(any-pointer: coarse)').matches && !screenTouches) return;
+    if (pageZoomed() || (!matchMedia('(any-pointer: coarse)').matches && !screenTouches)) return;
     if ((uiPinch || !mapCanvasTouch(event.target)) && event.cancelable) event.preventDefault();
   }, {capture: true, passive: false});
 }

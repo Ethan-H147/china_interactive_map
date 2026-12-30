@@ -43,9 +43,43 @@ export default [
   await page.key('Enter');assert.equal((await state(page)).sheet,'peek');
   assert.equal(await page.evaluate(`document.activeElement===${handle}`),true,'Focus stays on the handle');
  }},
+ {name:'A scrolled search result stays under the tap as the keyboard closes',options:{width:667,height:375,mobile:true},async run(page,base){
+  await page.open(base,'#japan');
+  await page.tap(await point(page,search));
+  await page.type('Tokyo');
+  const list=sidebar+".querySelector('[id$=search-results]')";
+  await page.waitFor(`${list}.querySelectorAll('.search-result').length>1`,{label:'Tokyo matches'});
+  // Model a keyboard which closes as soon as focus leaves the field.
+  await page.evaluate(`(()=>{
+    const viewport=window.visualViewport;
+    Object.defineProperty(viewport,'height',{configurable:true,value:214});
+    viewport.dispatchEvent(new Event('resize'));
+    document.activeElement.addEventListener('blur',()=>{
+      delete viewport.height;
+      viewport.dispatchEvent(new Event('resize'));
+    },{once:true});
+    const list=${list};
+    list.scrollTop=list.scrollHeight;
+  })()`);
+  const bounds=await box(page,list);
+  assert(bounds.bottom<=214 && bounds.height>=44,'Results are scrollable above the keyboard');
+  assert(await page.evaluate(`${list}.scrollTop>0`));
+  await page.tap([bounds.x,bounds.y]);
+  await page.waitFor("!document.querySelector('.search-cancel') && !document.documentElement.hasAttribute('data-keyboard')",{label:'selection dismisses search'});
+  assert.equal((await state(page)).sheet,'half');
+ }},
  {name:'search with the phone keyboard',options:phone,async run(page,base){
   await page.open(base,'#china');
+  const fontSize=()=>page.evaluate(`parseFloat(getComputedStyle(${search}).fontSize)`);
+  assert(await fontSize()>=16,'The search field must be large enough before WebKit focuses it');
   await page.tap(await point(page,search));
+  await page.type('Suzhou');
+  await page.tap('.search-cancel');
+  assert.equal((await state(page)).sheet,'peek');
+  assert(await page.evaluate(`document.activeElement!==${search} && !${search}.value`),'Cancel releases the keyboard and clears results');
+  await stable(page,`${sidebar}.getBoundingClientRect().height`);
+  await page.tap(await point(page,search));
+  assert(await fontSize()>=16);
   assert.equal((await state(page)).sheet,'full','Focusing search opens the full sheet');
   await page.type('Suzhou');
   await page.waitFor(`!!${result('Suzhou')}`,{label:'search results'});
@@ -59,6 +93,7 @@ export default [
   await page.tap(await point(page,result('Suzhou')));
   await page.settle();
   assert.equal((await state(page)).sheet,'half','Choosing a place brings the sheet down so the place is visible');
+  assert(await page.evaluate(`document.activeElement!==${search} && !document.querySelector('.search-cancel')`));
   const crumb=await box(page,`document.getElementById('breadcrumb-region')`),header=await page.evaluate(`Math.max(...[...document.querySelectorAll('.site-header > *')].map(e=>e.getBoundingClientRect().bottom))`);
   assert(crumb.height>0&&crumb.top>=header,'The breadcrumb sits below the header pill');
  }},

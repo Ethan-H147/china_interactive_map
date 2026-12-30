@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas Sans comparison</title>
+<style>
+@font-face{font-family:"Atlas Sans";src:url("vendor/atlas-sans-latin.woff2") format("woff2");font-weight:100 700}
+@font-face{font-family:"IBM Plex Sans";src:url("vendor/ibm-plex-sans-latin.woff2") format("woff2");font-weight:100 700}
+*{box-sizing:border-box}
+body{margin:0;background:#fdfbf6;color:#302b26;font:15px "Atlas Sans",sans-serif}
+main{max-width:1120px;margin:24px auto 48px;padding:0 24px}
+header,nav,.sample{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{font-size:24px;font-weight:550;margin:0}
+h2{font-size:16px;font-weight:500;color:#994332;margin:20px 0 12px}
+select{font:inherit;color:inherit;background:transparent;border:1px solid #ccc3b6;border-radius:4px;padding:5px}
+.key{display:flex;align-items:baseline;gap:8px 24px;flex-wrap:wrap;position:sticky;top:0;background:#fdfbf6;border-block:1px solid #ddd5c8;margin:18px 0 0;padding:12px 0;z-index:1}
+.key span{color:#766e64}
+.key b{font-weight:500;color:#302b26}
+.key .note{margin-left:auto;color:#994332}
+.alphabet{container-type:inline-size}
+.pairs{display:grid;grid-template-columns:repeat(10,1fr);row-gap:6px}
+.pair{display:grid;grid-template-columns:1fr 1fr;margin-inline:6%;align-items:center;text-align:center;line-height:1.45;font-size:calc(3.35cqw * var(--scale,1));font-weight:var(--weight,400);background:linear-gradient(#ddd5c8,#ddd5c8) center / 1px 54% no-repeat}
+.pair span:first-child{font-family:"IBM Plex Sans",sans-serif}
+.pair.changed{background-color:#f5e6d9;color:#88382a;border-radius:4px}
+@container (max-width:900px){.pairs{grid-template-columns:repeat(7,1fr)}.pair{font-size:calc(4.7cqw * var(--scale,1))}}
+@container (max-width:640px){.pairs{grid-template-columns:repeat(5,1fr)}.pair{font-size:calc(6.6cqw * var(--scale,1))}}
+@container (max-width:460px){.pairs{grid-template-columns:repeat(3,1fr)}.pair{font-size:calc(10.5cqw * var(--scale,1))}.key{font-size:14px;column-gap:16px}.key .note{margin:0}}
+section{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-block:1px solid #ddd5c8;margin:22px 0 14px}
+article{min-width:0}
+article:first-child .examples{font-family:"IBM Plex Sans",sans-serif}
+.glyphs{font-size:clamp(48px,10vw,96px);font-weight:var(--weight,400);line-height:1.22;margin-bottom:20px}
+.example{margin:0 0 22px;zoom:var(--scale,1);font-variant-numeric:tabular-nums}
+.best{font-size:13px;color:#766e64}
+strong{font-weight:600;color:#302b26}
+p{margin:16px 0 6px;font-size:16px;font-weight:500}
+.total{font-size:28px;font-weight:500}
+.sample{font-size:18px;line-height:1.6;font-weight:var(--weight,400);overflow-wrap:anywhere;margin-bottom:16px}
+#latin{margin-block:28px;border-block:1px solid #ddd5c8;padding-bottom:18px}
+#latin div{display:flex;flex-wrap:wrap;gap:10px 32px;font-size:calc(clamp(21px,3vw,32px) * var(--scale,1));line-height:1.5;font-weight:var(--weight,400)}
+#latin span{overflow-wrap:anywhere}
+a{color:#994332}
+@media(max-width:550px){main{margin-top:24px;padding:0 16px}.sample{font-size:15px}nav{font-size:14px}}
+</style>
+<main>
+<header>
+<h1>Atlas Sans</h1>
+<nav>
+<label>Scale <select id="scale">
+<option>67%</option><option>75%</option><option>80%</option><option>90%</option><option selected>100%</option><option>110%</option><option>125%</option>
+</select></label>
+<label>Weight <select id="weight">
+<option>100</option><option>200</option><option>300</option><option selected>400</option><option>500</option><option>600</option><option>700</option>
+</select></label>
+</nav>
+</header>
+<div class="alphabet">
+<div class="key">
+<span>Left <b>IBM Plex Sans</b></span>
+<span>Right <b>Atlas Sans</b></span>
+<span class="note">B, E and 8 were redrawn.</span>
+</div>
+<h2>Uppercase</h2>
+<div class="pairs" data-letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ"></div>
+<h2>Lowercase</h2>
+<div class="pairs" data-letters="abcdefghijklmnopqrstuvwxyz"></div>
+<h2>Digits</h2>
+<div class="pairs" data-letters="0123456789"></div>
+</div>
+<section>
+<article><h2>IBM Plex Sans</h2></article>
+<article><h2>Atlas Sans</h2></article>
+</section>
+<div id="latin">
+<h2>Atlas Sans — Extended Latin</h2>
+<div>
+<span>Česko</span><span>Việt Nam</span><span>Sāmoa</span><span>Aorōkin M̧ajeļ</span>
+<span>Brčko</span><span>Đà Nẵng</span><span>Głogowski</span><span>Dzierżoniowski</span>
+<span>ǁKaras</span><span>ǃNamiǂNûs</span><span>Thohoyanḓou</span><span>Ja’ŋǩǩel</span>
+<span>Kuõbǯǯjäuʹrr</span><span>Ḫrnavil</span>
+</div>
+</div>
+<a href="./#china">Open Boundary Atlas</a>
+</main>
+<template>
+<div class="examples">
+<div class="glyphs">BE8</div>
+<div class="sample">Boundary Atlas<br>0123456789</div>
+<div class="example">
+<div class="best">Best <strong>34/34</strong></div>
+<p>Population</p>
+<div class="total">817,123</div>
+</div>
+</div>
+</template>
+<script>
+for(const group of document.querySelectorAll('.pairs')){
+ for(const letter of group.dataset.letters){
+  const pair=document.createElement('div');
+  pair.className='pair';
+  pair.classList.toggle('changed','BE8'.includes(letter));
+  const glyph=document.createElement('span');
+  glyph.textContent=letter;
+  pair.append(glyph,glyph.cloneNode(true));
+  group.append(pair);
+ }
+}
+for(const column of document.querySelectorAll('article'))column.append(document.querySelector('template').content.cloneNode(true));
+for(const select of document.querySelectorAll('select')){
+ const update=()=>document.body.style.setProperty('--'+select.id,select.id==='scale'?parseInt(select.value)/100:select.value);
+ select.oninput=update;update();
+}
+</script>
+</html>

@@ -1,3 +1,4 @@
+import {startMaker,makerPaint} from './map-maker.mjs';
 import {colorOptions} from './region-color-options.mjs';
 import {metadata} from './inline-typography.mjs';
 import {onMapHover} from './pointer-performance.mjs';
@@ -61,6 +62,8 @@ function flatOpacity(base){
  return result;
 }
 export function createRegionColors(map,host={}){
+ let maker;
+ function stopMaker(){const old=maker;maker=null;old?.stop();}
  let hoverProfiles=new Map(),hoverUnit,hoverMetric;
  let country,data,key='none',scale,epoch=0,scheduled=false,suspended=false,error=false,viewLevel=1;
  const cache=new Map(),styles=new Map(),preferences=new Map(),scales=new Map(),expressions=new Map();
@@ -74,7 +77,12 @@ export function createRegionColors(map,host={}){
   if((data||menu)&&!available.includes(key))key=key==='none'?'none':available.includes('population')?'population':'none';
   for(const select of document.querySelectorAll('[data-region-color]')){
    select.replaceChildren(...available.map(k=>{const o=el('option',k.startsWith('gdp')&&(menu?.[k]??getScale(k,1)?.constant)?'Real '+colorLabels[k]:colorLabels[k]);o.value=k;return o;}));select.value=key;
-   select.disabled=available.length<2;
+   const canMake=host.makerAtlas&&countryColorData[country]&&!['monaco','vatican-city'].includes(country);
+   if(canMake){
+    const option=el('option','Map maker (beta)');option.value='maker';select.append(option);
+    if(maker)select.value='maker';
+   }
+   select.disabled=!canMake&&available.length<2;
    select.setAttribute?.('aria-busy',String(key!=='none'&&!data&&!error));
    select.closest('.region-color-control').hidden=suspended;
   }
@@ -104,6 +112,7 @@ export function createRegionColors(map,host={}){
  }
  function sync(){
   scheduled=false;const layers=sceneLayers(map);refreshScale(layers);const enabled=!suspended&&key!=='none'&&scale;
+  const custom=!suspended&&maker;
   hoverProfiles=new Map(enabled?layers.filter(l=>colorLayerProfile(l,country)&&l.layout?.visibility!=='none').map(l=>[l.id,colorLayerProfile(l,country)]):[]);
   const primary=layers.find(l=>colorLayerProfile(l,country)?.primary&&!l.id.endsWith('-motion'));
   const primaryEntry=primary&&styles.get(primary.id),primaryCurrent=primary&&((getMapScene(map)?.basePaint(primary.id,'fill-opacity')??map.getPaintProperty(primary.id,'fill-opacity'))??1);
@@ -112,7 +121,7 @@ export function createRegionColors(map,host={}){
   for(const layer of layers){
    let entry=styles.get(layer.id);const ref=map.getLayer(layer.id);
    if(entry&&entry.ref!==ref){styles.delete(layer.id);entry=null;}
-   const profile=enabled&&colorLayerProfile(layer,country);
+   const profile=(enabled||custom)&&colorLayerProfile(layer,country);
    if(!entry&&!profile)continue;
    const current=(getMapScene(map)?.basePaint(layer.id,'fill-color')??map.getPaintProperty(layer.id,'fill-color'))??'#000000',opacity=(getMapScene(map)?.basePaint(layer.id,'fill-opacity')??map.getPaintProperty(layer.id,'fill-opacity'))??1;
    if(!entry){
@@ -122,10 +131,10 @@ export function createRegionColors(map,host={}){
    if(signature(current)!==entry.writtenColor)entry.color=current;
    if(signature(opacity)!==entry.writtenOpacity)entry.opacity=opacity;
    const expressionId=profile&&JSON.stringify([profile.id,profile.parent,profile.scope,country==='united-states'?profile.level:null]);
-   if(profile&&!expressions.has(expressionId))expressions.set(expressionId,shadeExpression(data,scale,profile));
-   const color=profile?['case',['any',['boolean',['feature-state','quizActive'],false],['boolean',['feature-state','quizCorrect'],false],['boolean',['feature-state','quizWrong'],false]],entry.color,expressions.get(expressionId)]:entry.color;
+   if(enabled&&profile&&!expressions.has(expressionId))expressions.set(expressionId,shadeExpression(data,scale,profile));
+   const color=custom&&profile?makerPaint(profile,custom.colors,entry.color):profile?['case',['any',['boolean',['feature-state','quizActive'],false],['boolean',['feature-state','quizCorrect'],false],['boolean',['feature-state','quizWrong'],false]],entry.color,expressions.get(expressionId)]:entry.color;
    // A deeper unsupported layer retains hit targets; the actual comparison level stays visible.
-   const alpha=profile?(profile.level>scale.level?['*',entry.opacity,.01]:flatOpacity(profile.inheritOpacity&&primaryOpacity!==undefined?primaryOpacity:entry.opacity)):entry.opacity;
+   const alpha=profile?(profile.level>(custom||scale).level?['*',entry.opacity,.01]:flatOpacity(profile.inheritOpacity&&primaryOpacity!==undefined?primaryOpacity:entry.opacity)):entry.opacity;
    entry.writtenColor=signature(color);entry.writtenOpacity=signature(alpha);
    if(signature(current)!==entry.writtenColor)map.setPaintProperty(layer.id,'fill-color',color);
    if(signature(opacity)!==entry.writtenOpacity)map.setPaintProperty(layer.id,'fill-opacity',alpha);
@@ -137,6 +146,7 @@ export function createRegionColors(map,host={}){
  }
  function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(sync);}}
  async function setCountry(target,preferred){
+  stopMaker();
   const token=++epoch;country=target;data=null;scale=null;scales.clear();expressions.clear();error=false;key=preferred??preferences.get(target)??key;options();drawLegend();sync();
   if(!countryColorData[target]||(key==='none'&&colorOptions[target]))return;
   return ensureData(target,token);
@@ -151,13 +161,19 @@ export function createRegionColors(map,host={}){
    error=true;key='none';options();drawLegend();sync();
   }
  }
- function setMetric(value){
+ function setMetric(value,select){
+  stopMaker();
+  if(value==='maker'&&select){
+   key='none';error=false;++epoch;
+   maker=startMaker(map,host,country,select,sync,()=>setMetric('none'));
+   options();sync();host.changed?.();return maker.begin();
+  }
   if(!['none',...colorMetrics].includes(value))value='none';
   const token=++epoch;
   error=false;key=value;options();preferences.set(country,key);sync();host.changed?.();
   if(!data&&key!=='none'&&countryColorData[country])return ensureData(country,token);
  }
- document.addEventListener('change',event=>{if(event.target?.matches?.('[data-region-color]'))setMetric(event.target.value);});
+ document.addEventListener('change',event=>{if(event.target?.matches?.('[data-region-color]'))setMetric(event.target.value,event.target);});
  // Level changes can leave all geometry visible and emit no MapLibre style event.
  if(typeof MutationObserver!=='undefined'){const levels=new MutationObserver(schedule);for(const id of ['mode-province','mode-prefecture','mode-third']){const button=document.getElementById(id);if(button)levels.observe(button,{attributes:true,attributeFilter:['aria-pressed']});}}
  map.on('styledata',schedule);
@@ -171,5 +187,5 @@ export function createRegionColors(map,host={}){
   hover.replaceChildren(el('span',root.name),el('strong',(m?.usdEstimate?'≈ ':'')+metricNumber(m?.value,key)+(m?key.startsWith('gdp')?' USD':key==='populationDensity'?' /km²':'':'')),el('small',m?.year?String(m.year):''));hover.title=m?.note||'';
  });
  const clearHover=()=>{hoverUnit=hoverMetric=undefined;hover.replaceChildren();};map.on('movestart',clearHover);map.getCanvas().addEventListener('mouseleave',clearHover);
- return {releaseCountry:id=>cache.delete(id),setCountry,setMetric,getMetric:()=>key,sync,suspend(value){suspended=value;options();drawLegend();sync();},retry:()=>error&&setCountry(country,preferences.get(country)??key)};
+ return {releaseCountry:id=>cache.delete(id),setCountry,setMetric,getMetric:()=>key,sync,suspend(value){if(value)stopMaker();suspended=value;options();drawLegend();sync();},retry:()=>error&&setCountry(country,preferences.get(country)??key)};
 }

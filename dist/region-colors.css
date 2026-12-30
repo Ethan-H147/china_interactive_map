@@ -2,6 +2,20 @@
 .region-color-control label{font-size:13px;color:var(--muted)}
 .region-color-control select{width:100%;font:inherit;font-size:14px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:10px 12px}
 .region-color-control[hidden],.region-color-legend[hidden]{display:none}
+.map-maker{display:grid;gap:10px;color:var(--muted);font-size:13px}
+.map-maker[aria-busy=true]{opacity:.6;cursor:progress}
+.maker-palette:not([hidden]),.maker-actions:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:4px}
+.map-maker .maker-palette>*{width:26px;min-width:0;height:26px;border-radius:50%;padding:0;border:1px solid #0002;cursor:pointer}
+.map-maker .maker-palette input[type=color]{border:0;background:conic-gradient(#d86562,#efbd51,#66ac7c,#4b96bf,#a26cb5,#d86562)!important;padding:4px}
+.maker-palette input::-webkit-color-swatch-wrapper{padding:0}
+.maker-palette input::-webkit-color-swatch{border-radius:50%;border:2px solid var(--paper)}
+.maker-palette :is([aria-pressed=true],.chosen){outline:2px solid var(--ink);outline-offset:2px}
+.maker-actions button{font:inherit;color:var(--ink);background:none;border:1px solid transparent;padding:5px 8px;border-radius:4px}
+.maker-actions button:first-child{margin-right:auto}
+.maker-actions button:hover:enabled,.maker-actions button[aria-pressed=true]{border-color:var(--line);background:var(--paper);color:var(--red)}
+.maker-actions button:disabled{opacity:.45;cursor:default}
+.maplibregl-canvas.maker-active{cursor:crosshair!important}
+#layers-panel:has(.map-maker) label:has(#prefecture-layer,#other-layer){display:none}
 .region-color-legend{position:absolute;bottom:26px;left:26px;z-index:440;width:224px;padding:12px 14px;border:1px solid #d8d4c4b3;border-radius:7px;background:#fffdf3eb;color:#403c35;box-shadow:0 3px 16px #352b2109;font-size:11px;line-height:1.5;backdrop-filter:blur(8px)}
 .region-color-legend>strong{font-size:13px;font-weight:500;display:block}.region-color-period{display:block;color:#797569;font-size:10px;margin:1px 0 9px}
 .region-color-ramp{height:9px;display:flex;gap:2px;overflow:hidden;border-radius:2px}.region-color-ramp>span{flex:1}

@@ -8,6 +8,25 @@ async function pinch(p,x,y,from=28,to=80){
 }
 const viewport=p=>p.evaluate('visualViewport.scale');
 export default [
+ {name:'Focus magnification does not leave a phantom keyboard or block recovery',options:{width:390,height:844,mobile:true},async run(p,base){
+  await p.open(base,'#china');
+  await p.tap('#search');
+  await p.send('Emulation.setPageScaleFactor',{pageScaleFactor:1.5});
+  await p.waitFor("document.documentElement.hasAttribute('data-page-zoomed')");
+  const recovery=await p.evaluate(`(()=>{
+   const root=document.documentElement,field=document.querySelector('#search');
+   const gesture=new Event('gesturestart',{bubbles:true,cancelable:true});
+   field.dispatchEvent(gesture);
+   return {keyboard:root.hasAttribute('data-keyboard'),blocked:gesture.defaultPrevented,touch:getComputedStyle(root).touchAction};
+  })()`);
+  assert.equal(recovery.keyboard,false);
+  assert.equal(recovery.blocked,false);
+  assert.match(recovery.touch,/auto|manipulation|pinch-zoom/);
+  await p.send('Emulation.setPageScaleFactor',{pageScaleFactor:1});
+  await p.waitFor("!document.documentElement.hasAttribute('data-page-zoomed')");
+  await p.tap('.search-cancel');
+  assert.equal(await p.evaluate('document.documentElement.dataset.sheet'),'peek');
+ }},
  {name:'Phone pinch leaves the UI fixed while map pinch and article scrolling work',options:{width:390,height:844,mobile:true},async run(p,base){
   await p.open(base,'#korea');await p.evaluate(`AtlasSettings.setSettings({motion:'reduce'})`);
   const scale=await viewport(p),zoom=await p.evaluate('map.getZoom()');
