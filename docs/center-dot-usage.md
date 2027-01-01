@@ -17,7 +17,6 @@ Only rendered center dots belong here. A string that is split into CSS divider n
 | 21 | Recent-round category · topic · mode · scope | `dist/quiz-dashboard.mjs` |
 | 22 | Recent-round time · hints · answers shown | `dist/quiz-dashboard.mjs` |
 | 23 | Trophy and medal mode results, earned status, tooltips | `dist/quiz-trophies.mjs`, `dist/medal-cabinet.mjs` |
-| 24 | Sync status: Saved on this device · sync pending or sync will retry | `dist/settings.mjs`, `dist/quiz-dashboard.mjs` |
 | 26 | Search and place-list context: kind · parent region; special map-label context | `dist/app.js`, `dist/regional-country.mjs`, `dist/korea.js`, `dist/mongolia.mjs`, `dist/archipelago.mjs` |
 | 28 | Regional-language annotation: language · romanized | `dist/regional-names.mjs` |
 | 31 | Boundary availability and coverage labels: City · Municipal boundary pending; counts and coverage qualifications | `dist/app.js`, `dist/japan.mjs`, `dist/regional-country.mjs` |

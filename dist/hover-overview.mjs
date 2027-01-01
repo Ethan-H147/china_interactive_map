@@ -8,17 +8,22 @@ export function overviewLines(place){
 }
 
 // One overview owns canvas hits and DOM labels for every country adapter.
-export function createHoverOverview(map,{resolve,highlight=()=>{},blocked=()=>false,document:doc=document,id='atlas-hover-overview'}){
+export function createHoverOverview(map,{resolve,highlight=()=>{},onHover,blocked=()=>false,document:doc=document,id='atlas-hover-overview'}){
  const container=map.getContainer(),tip=doc.createElement('div');
  tip.className='region-tooltip gpu-tooltip atlas-hover-overview';tip.hidden=true;tip.id=id;tip.setAttribute('role','tooltip');container.append(tip);
  let current=null,size=null;
  const update=createFrameTask(({clientX,clientY,id})=>{const bounds=container.getBoundingClientRect();show({x:clientX-bounds.left,y:clientY-bounds.top},id);});
- function clear(){update.cancel();current=null;size=null;tip.hidden=true;highlight(null);map.getCanvas().style.cursor='';}
+ function hideTip(){current=null;size=null;tip.hidden=true;highlight(null);map.getCanvas().style.cursor='';}
+ function clear(){update.cancel();hideTip();onHover?.(null);}
  function show(point,id){
-  const settings=getSettings();if((!settings.hoverInfo&&!settings.hoverHighlight)||blocked()||map.isMoving()){clear();return;}
+  const settings=getSettings();if(blocked()||map.isMoving()){clear();return;}
   // MapLibre accepts a coordinate array or its own Point instance. A plain
   // {x,y} object is treated as options and queries the entire viewport.
-  const place=resolve([point.x,point.y],id),lines=overviewLines(place);if(!lines.length){clear();return;}highlight(settings.hoverHighlight?place:null);if(!settings.hoverInfo){current=null;size=null;tip.hidden=true;map.getCanvas().style.cursor='pointer';return;}
+  const xy=[point.x,point.y];
+  if(!settings.hoverInfo&&!settings.hoverHighlight){hideTip();onHover?.(xy);return;}
+  const place=resolve(xy,id),lines=overviewLines(place);
+  onHover?.(xy,place);
+  if(!lines.length){hideTip();return;}highlight(settings.hoverHighlight?place:null);if(!settings.hoverInfo){current=null;size=null;tip.hidden=true;map.getCanvas().style.cursor='pointer';return;}
   const key=lines.join('\n');if(current!==key){size=null;tip.replaceChildren();lines.forEach((line,i)=>{const el=doc.createElement(i?'small':'div');el.textContent=line;tip.append(el);});current=key;}
   tip.hidden=false;map.getCanvas().style.cursor='pointer';
   size??={width:tip.offsetWidth,height:tip.offsetHeight};

@@ -46,7 +46,7 @@ export function createPlacePronunciation({country,id,heading,local,button,status
     const regional=Array.from(heading.parentElement.querySelectorAll('.regional-name-row bdi[lang], .regional-text[lang]')).find(node=>(node.lang===entry.language||node.lang.startsWith(entry.language+'-'))&&normalized(node.textContent)===normalized(entry.text));
     const variant=Array.from(heading.parentElement.querySelectorAll('.place-name-variants p[lang]')).find(row=>row.lang===entry.language&&normalized(row.querySelector('.name-primary')?.textContent||row.textContent)===normalized(entry.text));
     const anchor=entry.language==='en'&&entries.length>1?heading:regional?regional.parentElement:variant|| (visibleLocal?local:heading);
-    if(entries.length>1)element.dataset.languageLabel=entry.language.toUpperCase();else delete element.dataset.languageLabel;
+    if(entries.length>1&&!regional)element.dataset.languageLabel=entry.language.toUpperCase();else delete element.dataset.languageLabel;
     element.dataset.pronunciationLanguage=entry.language;element.dataset.pronunciationLocale=entry.locale||entry.language;
     anchor.append(element);element.hidden=false;control.render('idle');
    });

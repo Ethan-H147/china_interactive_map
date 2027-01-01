@@ -90,6 +90,7 @@ export function render(map,candidates,className){
   const point=map.project(item.center),font=i=>(item.selected&&!i?'600 ':'')+(large?(i?'16px Arial':'18px Arial'):(i?'14px Arial':'16px Arial'));
   let lines=item.lines||labelLines(item.en,item.local,item.countryLabel?settings.countryLanguage:language,item.district);
   let w=Math.max(...lines.map((line,i)=>textWidth(font(i),line)));
+  if(item.className?.includes('fort-label'))w+=15;
   if(item.shortMapLabel&&item.shortMapLabel!==item.en){
    const container=map.getContainer(),height=lines.length*(large?24:21);
    const onScreen=point.x-w/2>=12&&point.x+w/2<=container.clientWidth-12&&point.y-height/2>=72&&point.y+height/2<=container.clientHeight-44;
@@ -100,13 +101,25 @@ export function render(map,candidates,className){
   const h=lines.length*(large?24:21);
   return {...item,lines,x:point.x,...(item.pointLabel?{pointX:point.x,pointY:point.y}:{}),y:item.pointLabel?point.y+pointLabelGap+h/2:point.y,w:w+4,h};
  }).filter(({x,y,w,h,pointX})=>{const {clientWidth:width,clientHeight:height}=map.getContainer();return (Number.isFinite(pointX)?pointX>=0&&pointX<=width:x-w/2>=12&&x+w/2<=width-12)&&y-h/2>=72&&y+h/2<=height-44;}).slice(0,LABEL_CANDIDATE_LIMIT);
+ // Only separate the two Korean names when the projected text boxes would
+ // collide. At world scale let normal collision handling take over.
+ if(items[0]?.countryLabel){
+  const north=items.find(i=>i.id==='KP'),south=items.find(i=>i.id==='KR');
+  if(north&&south&&Math.abs(north.x-south.x)<(north.w+south.w)/2+14){
+   const shift=Math.ceil(((north.h+south.h)/2+10-(south.y-north.y))/2);
+   if(shift>0&&shift<=11){
+    north.offsetY=-shift;south.offsetY=shift;
+    north.y-=shift;south.y+=shift;
+   }
+  }
+ }
  return placeLabels(items,map.getContainer().clientWidth,map.getContainer().clientHeight).map(item=>{
   const el=document.createElement('div');el.dataset.atlasPlace=String(item.id);el.className=item.className||className;if(item.onClick){el.setAttribute('role','button');el.tabIndex=0;el.onclick=e=>{e.stopPropagation();item.onClick();};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();item.onClick();}};}el.classList.toggle('selected-label',!!item.selected);el.textContent=item.lines[0];
   if(item.countryLabel)contextLabels.get(map)?.push({item,element:el});
   else reserveLocalName(map,item);
   if(item.lang)el.lang=item.lang;
   for(const line of item.lines.slice(1)){const small=document.createElement('small');small.textContent=line;el.append(small);}
-  const marker=new window.maplibregl.Marker({element:el,...(item.pointLabel?{anchor:'top',offset:[0,pointLabelGap]}:{anchor:'center'})}).setLngLat(item.center),pipeline=globalThis.AtlasRenderPipeline;
+  const marker=new window.maplibregl.Marker({element:el,...(item.pointLabel?{anchor:'top',offset:[0,pointLabelGap]}:{anchor:'center',offset:[0,item.offsetY||0]})}).setLngLat(item.center),pipeline=globalThis.AtlasRenderPipeline;
   const add=()=>{
    marker.addTo(map); // MapLibre detaches the marker first, even on its initial add.
    if(globalThis.document?.documentElement?.hasAttribute('data-sheet')){

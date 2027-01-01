@@ -1,7 +1,7 @@
 export const canadaHistory={
  label:'Historical snapshot',store:'atlas-canada-history-year',file:'history/borders.bin',defaultYear:1867,
  sourceName:'Atlas of Canada and Canadian Heritage',source:'https://www.canada.ca/en/canadian-heritage/services/historical-boundaries-canada.html',
- outside:'Outside the mapped divisions',standalone:true,
+ outside:'Outside the mapped divisions',standalone:true,vectorTiles:true,
  title:year=>year===1866?'British North America':'Boundary changes in '+year,
  names:['province','provinces'],
  kind(unit){return unit.type==='Province'?'state':['Colony','Dominion'].includes(unit.type)?'colony':unit.type==='Disputed'?'disputed':unit.type==='Territory'||unit.type==='Territorial district'?'territory':'claims';},

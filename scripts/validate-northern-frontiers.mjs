@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import {load,polygons,linesOf,lineIndex,landIndex,metres} from './geo-index.mjs';
 import {command,fc} from './build-regional-dataset.mjs';
+// At the three-country junction the usual endpoint tolerance can hide
+// kilometre-scale breaks. Check that all three strokes actually meet.
+const atlas=linesOf(load('dist/data/atlas-frontiers.bin'));
+const western=load('dist/data/russia/international.bin').features.find(f=>f.properties.pair==='CHN-RUS-WEST');
+const joint=[87.295352,49.111525];
+const through=atlas.filter(line=>line.some(p=>metres(p,joint)<.1));
+assert.equal(through.length,2);
+assert(through.some(line=>metres(line.at(-1),joint)<.1));
+assert(through.some(line=>metres(line[0],western.geometry.coordinates[0])<.1));
 const report=load('dist/data/northern-frontiers.json'),world=load('dist/data/world-land.bin');
 for(const r of report.frontiers){
  const base='dist/data/europe/'+r.target+'/',first=load(base+'first.bin').regions,context=load(base+'context.bin'),fallback=fc(world.features.filter(f=>f.properties.country===r.target));

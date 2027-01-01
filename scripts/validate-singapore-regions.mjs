@@ -43,7 +43,7 @@ class Node{
  querySelector(selector){const name=selector.split('.').at(-1);return this.children.find(n=>n.className?.split(' ').includes(name));}
  get text(){return this.textContent+' '+this.children.map(n=>n.text).join(' ');}
 }
-globalThis.document={createElement:tag=>new Node(tag),createTextNode:text=>new Node('#text',text)};
+globalThis.document={createElement:tag=>new Node(tag),createTextNode:text=>new Node('#text',text),addEventListener(){}};
 const {renderStatistics}=await import('../dist/statistics.mjs');
 for(const [id,value] of [['SG-PN','50'],['SG-BL','30']]){
  const parent=new Node('section'),anchor=new Node('p');parent.append(anchor);let chosen;

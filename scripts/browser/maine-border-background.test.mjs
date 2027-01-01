@@ -19,7 +19,7 @@ export default [{name:'Maine border fill follows selected country colors and sel
  for(const country of ['canada','united-states','united-kingdom']){
   await p.open(base,'#'+country);await p.waitFor('AtlasEntry.current==='+JSON.stringify(country)+'&&currentAtlas().ready');await p.settle();await p.evaluate('AtlasComfort.set({appearance:"light"});AtlasSettings.setSettings({motion:"reduce"});void map.setProjection({type:"mercator"})');
   await p.settle();if(!await p.evaluate('currentAtlas().historicalActive'))await p.evaluate('void document.getElementById("historical-snapshot").click()');
-  await p.waitFor('!!map.getLayer('+JSON.stringify(country+'-history-fill')+')',{timeout:60000});
+  await p.waitFor('currentAtlas().historicalActive&&map.getSource('+JSON.stringify(country+'-first')+')?.type==="vector"',{timeout:60000});
   await p.evaluate('void map.jumpTo({center:[-67.6,45.65],zoom:8.7})');await p.settle();
   const sampleCountry=country==='united-states'?'united-states':'canada',shore=sampleCountry==='canada'?[-67.15,45.85]:[-68,45.6];
   await sameFill(p,points[sampleCountry],shore,country+' historical fill');

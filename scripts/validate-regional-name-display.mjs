@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict';
-import {regionalNameRows} from '../dist/regional-names.mjs';
+import {languageCaption,regionalNameRows} from '../dist/regional-names.mjs';
+import {load} from './geo-index.mjs';
+for(const [file,id,text,label] of [
+ ['norway/settlements','NO-SSR-686835','Vuonnabahta','Northern Sámi'],
+ ['turkmenistan/catalogue','TM-A','Ахалский велаят','Russian']
+]){
+ const record=load('dist/data/europe/'+file+'.bin').records.find(r=>r.id===id);
+ assert.deepEqual(regionalNameRows(record).map(r=>[r.text,r.language]),[[text,label]]);
+}
+assert.deepEqual(['sma','smj','sms','smn','fkv'].map(languageCaption),['Southern Sámi','Lule Sámi','Skolt Sámi','Inari Sámi','Kven']);
+assert.deepEqual(regionalNameRows({en:'A',local:'B',names:{en:'A',nb:{name:'B'},fi:{name:'C',type:'historical language label'}}}),[]);
 const name=(text,language='Welsh',lang='cy')=>({text,language,lang,source:'https://example.org'});
 assert.deepEqual(regionalNameRows({en:'Gwynedd',local:'',regionalNames:[name('Gwynedd')]}),[]);
 assert.deepEqual(regionalNameRows({en:'Swansea',local:'Abertawe',regionalNames:[name('Abertawe')]},['Swansea','']).map(n=>n.text),['Abertawe']);

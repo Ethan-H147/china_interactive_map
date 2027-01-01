@@ -56,6 +56,7 @@ self.onmessage=async({data})=>{
    const custom=part.selectionOutlines||(overrides&&{...regions,features:[...regions.features.filter(f=>!replaced.has(f.properties.id)),...overrides.features]});
    const outlineRegions=part.selectionOutlineEdits?applyOutlineEdits(custom||regions,part.selectionOutlineEdits):custom||regions,indexed=data.deferOutlines?indexedRegions(outlineRegions):null;
    return {
+    ...(data.collectRegionIds?{regionIds:new Map(regions.features.map(({properties:p})=>[String(p.regionId??p.id),p.parent]))}:{}),
     ...(part.towns?{towns:prepare(part.towns)}:{}),
     blob:!custom&&!part.selectionOutlineEdits&&indexed?.blob||new Blob([JSON.stringify(regions)],{type:'application/json'}),
     borders:new Blob([JSON.stringify(lineData(borders))],{type:'application/json'}),

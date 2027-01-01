@@ -4,10 +4,10 @@ import {CHEVRON,DISPUTED,TERRITORY,holderLines} from './elections.mjs';
 import {getMapScene} from './map-scene.mjs';
 import {compactUrl} from './geo-pack.mjs';
 import {appearancePaint} from './appearance-paint.mjs';
+import {createHistoricalPosts} from './historical-posts.mjs';
 // A historical snapshot of a country's first level, year by year, drawn by the shared historic
-// borders (historic-borders.mjs) over the present-day map. A dock picks the year; picking a
-// unit shows what it was, and the host selects the present-day place it now covers. The
-// country passes a config (us-history.mjs) for its names and texts.
+// borders (historic-borders.mjs). Standalone snapshots select dated units directly.
+// The country supplies names, timelines and source information.
 
 const UNORGANIZED='#f3eee2';
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -19,7 +19,7 @@ const count=(n,one,many)=>n+' '+(n===1?one:many);
 export function buildHistoryDock({id,label,entries,yearText,onSelect,onResize}){
  const dock=el('section','election-dock history-dock');dock.id=id;dock.hidden=true;dock.setAttribute('aria-label',label);
   dock.innerHTML='<div class="election-head"><div class="election-year"><strong></strong><span></span></div><div class="election-tally history-tally"><div class="history-counts"></div><div class="election-needed"></div></div></div><div class="election-legend"></div><div class="election-timeline"><div class="election-strip" role="listbox" aria-label="Year"></div><div class="election-steps"><button type="button" class="election-step" data-step="-1" aria-label="Previous year">'+CHEVRON+'</button><button type="button" class="election-step" data-step="1" aria-label="Next year">'+CHEVRON+'</button></div></div>';
- const strip=dock.querySelector('.election-strip'),ticks=[];
+ const strip=dock.querySelector('.election-strip'),ticks=new Map();
  let current;
  const select=entry=>{if(entry.href)location.hash=entry.href;else onSelect(entry.year);};
  const step=delta=>{const i=entries.findIndex(entry=>entry.year===current);select(entries[Math.max(0,Math.min(entries.length-1,i+delta))]);};
@@ -33,25 +33,48 @@ export function buildHistoryDock({id,label,entries,yearText,onSelect,onResize}){
   const text=yearText(entry.year);
   tick.setAttribute('aria-label',entry.name?text+', '+entry.name:text);
   tick.append(el('span','election-tick-year',text));if(entry.mark)tick.dataset.mark=text;
-  strip.append(tick);ticks.push(tick);
+  tick.setAttribute('aria-selected','false');tick.tabIndex=-1;
+  strip.append(tick);ticks.set(entry.year,tick);
  }
  addDockCollapse(dock,{label:'historical controls',onResize});
  document.getElementById('map-shell').append(dock);
  return {dock,showYear(year,focus=false){
+  const previous=ticks.get(current),tick=ticks.get(year);
+  if(previous&&previous!==tick){previous.setAttribute('aria-selected','false');previous.tabIndex=-1;}
   current=year;
-  for(const tick of ticks){
-   const selected=+tick.dataset.year===year;tick.setAttribute('aria-selected',String(selected));tick.tabIndex=selected?0:-1;
-   if(selected){tick.scrollIntoView?.({block:'nearest',inline:'center',behavior:focus?'smooth':'auto'});if(focus)tick.focus({preventScroll:true});}
+  if(tick){
+   tick.setAttribute('aria-selected','true');tick.tabIndex=0;
+   tick.scrollIntoView?.({block:'nearest',inline:'center',behavior:focus?'smooth':'auto'});if(focus)tick.focus({preventScroll:true});
   }
   dock.querySelector('[data-step="-1"]').disabled=year===entries[0].year;
   dock.querySelector('[data-step="1"]').disabled=year===entries.at(-1).year;
  }};
 }
 
-export function createHistoricView(map,{country,base,config,borders:engine,fill,onError=()=>{},fillLayer=country+'-first-fill',hostFills=[fillLayer],selectionLayer=country+'-first-selection-fill',scene=getMapScene(map),controls=()=>null,onChange=()=>{},onContextChange=()=>{},onPlace=()=>{}}){
+export function createHistoricView(map,{country,base,config,borders:engine,fill,onError=()=>{},fillLayer=country+'-first-fill',hostFills=[fillLayer],selectionLayer=country+'-first-selection-fill',scene=getMapScene(map),controls=()=>null,onChange=()=>{},onContextChange=()=>{},onPlace=()=>{},onPostFocus=()=>{}}){
  let request=0,active=false,year,dock,applied=false,original,focus=null,selectedRecord=null,epoch=0;
  try{year=+localStorage.getItem(config.store)||null;}catch{}
  const neighbour=config.neighbour;
+ const posts=config.posts&&createHistoricalPosts(map,country,config.posts);
+ function syncPosts(){
+  if(!posts)return;
+  posts.sync(year);
+  if(focus?.post&&!posts.get(focus.post))focus=null;
+  posts.select(focus?.post);
+ }
+ function choosePost(id){
+  const post=posts.get(id);
+  if(!post)return;
+  focus={post:id};
+  posts.select(id);
+  engine.outline(current(),null);
+  onChange();
+  return post.bounds;
+ }
+ function openPost(id){
+  const bounds=choosePost(id);
+  if(bounds)onPostFocus(bounds);
+ }
  const context=neighbour&&!config.vectorTiles?createHistoricBorders(map,{country:neighbour.country,base:new URL('../'+neighbour.country+'/',new URL(base,document.baseURI)).href,file:'history/borders.bin',tag:'history-context',frontierLines:true,lineLayer:country+'-first-lines',scene}):null;
  let contextUnit=null,contextFrame=null,contextRequest=0;
  const hostLines=createHostLines(map,{country,scene,own:id=>engine.layers.has(id)||context?.layers.has(id)});
@@ -79,13 +102,16 @@ export function createHistoricView(map,{country,base,config,borders:engine,fill,
   // Border packages also carry unnamed strokes and resolved frontier IDs.
   // A missing pair must not make the entire feature filter fail.
   const pair=['string',['get','pair'],['get','resolvedFrontier'],''];
-  const affected=['any',
+  // The US and UK chronologies both span Oregon Country. Only the
+  // western IBC sections cross it. Keep the eastern frontier visible.
+  const sections=spec.ibcFrom?['all',['==',pair,'CAN-USA'],['>=',['number',['get','ibcSection'],0],spec.ibcFrom]]:false;
+  const affected=spec.filter??(spec.country?['any',sections,
    ['==',['get','previewLayer'],country+'-international'],['==',['get','overviewOwner'],country],
    ['==',['slice',pair,0,3],spec.country],['==',['slice',pair,4,7],spec.country],
    ['in',pair,['literal',spec.pairs||[]]]
-  ];
+  ]:sections);
   for(const id of providers){if(!map.getLayer(id))continue;const now=map.getFilter(id),previous=savedFilters.get(id),same=JSON.stringify(now)===JSON.stringify(previous?.applied),base=previous&&same?previous.base:now;
-   const applied=['all',...(base?[base]:[]),['!',affected]];
+   const applied=affected===false?base:['all',...(base?[base]:[]),['!',affected]];
    if(JSON.stringify(now)!==JSON.stringify(applied))map.setFilter(id,applied);savedFilters.set(id,{base,applied});
   }
   }finally{syncingFrontiers=false;}
@@ -114,6 +140,7 @@ export function createHistoricView(map,{country,base,config,borders:engine,fill,
  function currentUnit(){
   if(!active||!engine.data||!snapshot())return null;
   if(config.standalone){
+   if(focus?.post)return posts.get(focus.post);
    const unit=focus?.face!=null?engine.unit(current(),focus.face):null;
    return unit?.selectionGroup?current().units.find(u=>u.id===unit.selectionGroup):unit;
   }
@@ -123,7 +150,11 @@ export function createHistoricView(map,{country,base,config,borders:engine,fill,
 
  function apply(){
   if(!active||!engine.data||!map.getLayer(fillLayer))return;
-  if(config.reuseSources||config.vectorTiles){engine.draw(current(),colorOf);engine.outline(current(),currentUnit(),{highlight:true});applied=true;syncControls();syncFrontiers();labelFaces.clear();onContextChange();return;}
+  if(config.reuseSources||config.vectorTiles){
+   engine.draw(current(),colorOf,config.vectorTiles?COLORS:undefined);
+   engine.outline(current(),focus?.post?null:currentUnit(),{highlight:true});
+   applied=true;syncControls();syncFrontiers();labelFaces.clear();onContextChange();return;
+  }
   // hostFills: every layer drawing the present-day first level; the snapshot draws above fillLayer.
   if(!applied)original=new Map(hostFills.filter(id=>map.getLayer(id)).map(id=>[id,scene?.basePaint(id,'fill-color')??map.getPaintProperty(id,'fill-color')]));
   const hostColors=config.reuseHostGeometry&&[...engine.data.hostFaces].flatMap(([face,id])=>{
@@ -207,8 +238,11 @@ export function createHistoricView(map,{country,base,config,borders:engine,fill,
   const capturedFace=capturedLocation?engine.pickLocation(capturedLocation,nextConfig):null;
   if(redraw&&engine.prepare){try{await engine.prepare(nextConfig);}catch{if(token===request&&active)onError();return;}if(token!==request||!active)return;}
   year=next;try{localStorage.setItem(config.store,String(year));}catch{}
+  syncPosts();
   if(redraw){
-   const location=config.standalone&&focus?.location, coast=engine.data.coasts?.length;
+   // A vector snapshot keeps the same cell IDs even when a selected
+   // location is offscreen. Follow that cell without a second spatial hit.
+   const location=config.standalone&&!config.vectorTiles&&focus?.location, coast=engine.data.coasts?.length;
    if(location&&coast)focus.face=location===capturedLocation?capturedFace:engine.pickLocation(location,pickConfig());
    apply();
    if(location&&!coast){focus.face=engine.pickLocation(location,pickConfig());engine.outline(current(),currentUnit(),{highlight:true});}
@@ -222,7 +256,7 @@ export function createHistoricView(map,{country,base,config,borders:engine,fill,
  function changesIn(y){
   // The source's first date only sets out the 1783 boundaries.
   if(config.periods)return [];
-  if(config.standalone)return engine.data.events[y]||[];
+  if(engine.data.events)return engine.data.events[y]||[];
   const seen=new Set(),list=[],first=engine.data.versions.reduce((a,b)=>a.start<b.start?a:b).start;
   for(const v of engine.data.versions)if(+v.start.slice(0,4)===y&&v.start>first){const key=v.start+v.change;if(seen.has(key))continue;seen.add(key);list.push({date:v.start,name:v.name,text:v.change,citation:v.citation});}
   for(const event of config.events||[])if(+event.date.slice(0,4)===y)list.push(event);
@@ -245,22 +279,34 @@ export function createHistoricView(map,{country,base,config,borders:engine,fill,
   // present-day place under a click on a unit without a state of its own.
   if(!config.standalone&&focus&&focus.place!=null&&focus.place!==record?.id)focus=null;
   if(!config.standalone&&focus&&focus.place==null)focus.place=record?.id;
-  selectedRecord=record?.level===1?record.id:null;if(applied)engine.outline(current(),currentUnit(),{highlight:true});
+  selectedRecord=record?.level===1?record.id:null;if(applied)engine.outline(current(),focus?.post?null:currentUnit(),{highlight:true});
   const unit=currentUnit();
   anchor.hidden=!active||!engine.data||(config.standalone?!unit:!record||record.level!==1);if(anchor.hidden)return;
+  if(focus?.post){
+   const facts=el('dl','election-facts');
+   facts.append(el('dt',undefined,'Period'),el('dd',undefined,unit.dates),
+    el('dt',undefined,unit.military?'Garrison':unit.camp?'Expedition':'Company'),el('dd',undefined,unit.operator(year)));
+   const link=el('a','election-source','Source');
+   link.href=unit.source;link.target='_blank';link.rel='noopener';
+   anchor.append(facts,el('p','country-note',unit.note),link);
+   return;
+  }
   if(!config.standalone)anchor.append(el('h3',undefined,unit?unit.name:config.outside));
   const local=!config.standalone&&unit&&config.localName?.(unit);
   if(local){const names=el('p','korean-name');names.lang='ko';names.append(el('span',undefined,local[0]));if(local[1]){const hanja=el('span','hanja-name',' '+local[1]);hanja.lang='ko-Hani';names.append(hanja);}anchor.append(names);}
   if(unit){
    if(config.provinceCards&&year>=1988){anchor.hidden=true;return;}
-   const version=unit.version&&engine.data.versions.find(v=>v.id===unit.version);
+   // A neighbouring claim has its own version numbers, unrelated to the host's.
+   const adjacent=neighbour&&unit.key===neighbour.key;
+   const version=!adjacent&&unit.version&&engine.data.versions.find(v=>v.id===unit.version);
    if(!config.standalone)anchor.append(el('p','election-unit',config.kindLabel(unit,kind(unit))));
    const facts=el('dl','election-facts');
    // When the state or territory began, if after the source's first date, and when this boundary did.
    const first=config.standalone?engine.data.years[years()[0]].date:engine.data.versions.reduce((a,b)=>a.start<b.start?a:b).start,since=unit.since||(version&&engine.data.versions.filter(v=>v.key===version.key).reduce((a,b)=>a.start<b.start?a:b).start);
-   if(since>first)facts.append(el('dt',undefined,'Since'),el('dd',undefined,longDate(since)));
+   if(!adjacent&&since>first)facts.append(el('dt',undefined,'Since'),el('dd',undefined,longDate(since)));
    if(version)facts.append(el('dt',undefined,'Boundary'),el('dd',undefined,longDate(version.start)+' to '+(version.end>=engine.data.source.lastDate?'present':longDate(version.end))));
    if(facts.childElementCount)anchor.append(facts);
+   if(adjacent)anchor.append(el('p','country-note',neighbour.note));
    const note=config.describe(unit,kind(unit));if(note)anchor.append(el('p','country-note',note));
    if(version?.change)anchor.append(el('p','history-change',version.change+' '+version.citation));
    config.renderUnit?.(anchor,unit,year);
@@ -277,20 +323,28 @@ export function createHistoricView(map,{country,base,config,borders:engine,fill,
  // the unit's bounds.
  function pick(point){
   focus=null;if(!active||!engine.data||!snapshot())return null;
+  const post=posts?.hit(point);
+  if(post){openPost(post.id);return {standalone:true};}
+  posts?.select(null);
   const face=engine.pick(point,pickConfig());
   if(config.standalone){if(face!=null)focus={face,location:map.unproject(point)};engine.outline(current(),currentUnit(),{highlight:true});onChange();return {standalone:true,bounds:focusBounds(currentUnit())};}
   if(face==null)return null;
-  const unit=engine.unit(current(),face);focus={face,place:unitPlace(unit)||(config.vectorTiles?engine.hostPlace?.(face):null)};
+  const unit=engine.unit(current(),face);focus={face,place:unitPlace(unit)};
   return {place:focus.place,bounds:unit?.bounds};
  }
  function unitLabels(){
   if(!active||!engine.data||!snapshot()||!current().units)return null;
   const shown=currentUnit();
   const units=contextUnit?[...current().units.filter(unit=>unit.name!==neighbour.name),contextUnit]:current().units;
-  return units.filter(unit=>!unit.selectionGroup).map(unit=>{const [[w,s],[e,n]]=unit.bounds;return {id:'history-'+unit.key,en:unit.name,center:unit.label,lines:config.labelLines?.(unit)??holderLines(unit),priority:Math.min(1,(e-w)*(n-s)/400),selected:unit===shown};});
+  const labels=units.filter(unit=>!unit.selectionGroup).map(unit=>{const [[w,s],[e,n]]=unit.bounds;return {id:'history-'+unit.key,en:unit.name,center:unit.label,lines:config.labelLines?.(unit)??holderLines(unit),priority:Math.min(1,(e-w)*(n-s)/400),selected:unit===shown};});
+  if(posts)labels.push(...posts.labels(openPost));
+  return labels;
  }
- function hoverAt(point){
+ function hoverAt(point,id){
   if(!active||!engine.data)return undefined;
+  const post=posts?.hit(point,id);
+  if(post)return posts.overview(post);
+  if(id)return;
   const face=engine.pick(point,pickConfig()),unit=face!=null&&engine.unit(current(),face);
   return unit?{id:'history-'+unit.key,en:unit.name,kind:config.kindLabel(unit,kind(unit)),...(engine.hoverIds?{hoverIds:engine.hoverIds(current(),unit)}:{})}:contextUnit&&context.unit(contextFrame,context.pick(point))===contextUnit?{id:'history-'+contextUnit.key,en:contextUnit.name,kind:'Colonial claim'}:null;
  }
@@ -308,6 +362,7 @@ export function createHistoricView(map,{country,base,config,borders:engine,fill,
    if(initialYear in engine.data.years)year=initialYear;
    else if(!(year in engine.data.years))year=config.defaultYear;
    if(engine.prepare)await engine.prepare(current());if(!active||token!==epoch)return;
+   syncPosts();
    addEventListener('atlas-appearance-change',appearance);
    if(config.standalone||config.vectorTiles)window.AtlasRegionColorController?.suspend(true);
    apply();if(config.omitFrontiers)map.on('styledata',syncFrontiers);renderDock();dock.hidden=false;timeline.showYear(year);onChange();insets();void syncContext();
@@ -318,6 +373,7 @@ export function createHistoricView(map,{country,base,config,borders:engine,fill,
    epoch++;
    request++;
    focus=null;
+   posts?.remove();
    removeEventListener('atlas-appearance-change',appearance);
    if(config.omitFrontiers)map.off('styledata',syncFrontiers);
    restore();
@@ -336,10 +392,12 @@ export function createHistoricView(map,{country,base,config,borders:engine,fill,
    return face!=null&&!!engine.unit(current(),face);
   },
   datedPoints(){return active&&engine.data&&snapshot()?current().points:undefined;},
-  datedOptions(){return active&&engine.data&&snapshot()?current().units.filter(u=>!u.selectionGroup):[];},
+  datedOptions(){return active&&engine.data&&snapshot()?current().units.filter(u=>!u.selectionGroup).concat(posts?.options()||[]):[];},
   get datedRecord(){const unit=currentUnit();return unit&&{name:unit.name,kind:config.kindLabel(unit,kind(unit)),unit,period:config.dateText?.(year)};},
   get datedSelection(){return currentUnit()?.id||'';},
   selectDated(id){
+   if(posts?.get(id))return choosePost(id);
+   posts?.select(null);
    const found=id?engine.find(current(),id):null,unit=found?.unit;
    focus=unit?{face:found.face,location:{lng:unit.label[0],lat:unit.label[1]}}:null;
    engine.outline(current(),currentUnit(),{highlight:true});onChange();return focusBounds(currentUnit());

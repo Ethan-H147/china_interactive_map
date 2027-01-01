@@ -64,6 +64,11 @@ export function createMapScene(map,{version=globalThis.maplibregl?.getVersion?.(
  let borderOwnership=false,hoverEnabled=getSettings().hoverHighlight,hoveredId,hoveredTargets=[];
  function clearHover(){for(const target of hoveredTargets)if(map.getSource(target.source)){if(map.removeFeatureState)map.removeFeatureState(target,'hover');else map.setFeatureState(target,{hover:false});}hoveredTargets=[];hoveredId=undefined;}
  function hoverPlace(place){
+  if(hoverEnabled&&place?.dotSource&&map.getSource(place.dotSource)){
+   const target={source:place.dotSource,id:place.id};
+   if(hoveredTargets.length===1&&hoveredTargets[0].source===target.source&&hoveredTargets[0].id===target.id)return;
+   clearHover();map.setFeatureState(target,{hover:true});hoveredTargets.push(target);return;
+  }
   const id=place?.boundaryId??place?.id??place?.adcode;
   if(!hoverEnabled||id===undefined||id===null||place?.settlement||place?.point||place?.level===0){if(hoveredTargets.length)clearHover();return;}
   if(hoveredId===id)return;clearHover();const seen=new Set();

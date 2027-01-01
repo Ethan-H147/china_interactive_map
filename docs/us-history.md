@@ -1,6 +1,6 @@
 # United States historical snapshot
 
-The **Historical snapshot** button beside the United States header opens the states and territories as they stood at the end of any year from 1783 to 2000. The button then reads **Present day** and returns to the present-day map. Unlike the China and Soviet snapshots, this is not a separate route: it is a view of the United States map (`dist/historic-view.mjs`, configured by `dist/us-history.mjs`), so search, selection and the sidebar stay as they are. The map-view dropdown and level buttons are hidden while it is open.
+The **Historical snapshot** button beside the United States header opens the states and territories as they stood at the end of any year from 1783 to 2000. The button then reads **Present day** and returns to the present-day map. Unlike the China and Soviet snapshots, this is not a separate route: it is a view of the United States map (`dist/historic-view.mjs`, configured by `dist/us-history.mjs`), with search and the division picker scoped to the selected year. The map-view dropdown and level buttons are hidden while it is open.
 
 ## What is shown
 
@@ -8,7 +8,7 @@ The **Historical snapshot** button beside the United States header opens the sta
 - States are pale blue, territories sand, unorganized territory a lighter sand, and areas claimed by two jurisdictions a darker sand labelled Disputed. Land not yet acquired is shown as part of the country that held it, coloured like the neighbouring countries' land: Spanish Louisiana, French Louisiana (1800–1803), Spanish East and West Florida, New Spain, Mexico (from 28 September 1821), Rupert's Land (Britain), Oregon Country, Russian America and Hawaii. The Republic of Texas and the Vermont Republic are drawn the same way. Frontiers between countries are drawn heavier than state lines; today's borders with Canada and Mexico are drawn only where the two sides had different holders.
 - Labels name every unit. The dock counts states and territories and says whether boundaries changed that year.
 - Map settings lists the year's changes, dated, with the source's description of each, and the changes of holder that the source does not record (Louisiana's return to France in 1800, Mexican independence in 1821 and Hawaii's changes of government).
-- Clicking a unit selects the present-day state it now is (Maine in 1789 opens Massachusetts) or, for a territory or foreign land, the present-day place clicked. The card names the unit and its kind, when it began and when its boundary that year took effect, the source's description and citation, or, for foreign land, its holder and when it passed to the United States. Stepping years keeps the clicked place.
+- Clicking a place, searching, or using the division picker opens the historical unit’s own card. The card retains the type, dates, claims, boundary changes, citations and source where available. Changing the year follows the clicked location. Present-day state profiles and election results remain in their respective views.
 
 ## Data and method
 
@@ -24,7 +24,7 @@ Boundaries come from the Newberry Library's [Atlas of Historical County Boundari
 
 Changes of holder outside the source: Spain to France, 1 October 1800 (Treaty of San Ildefonso; Spain governed Louisiana until 1803); Mexican independence, 28 September 1821; Hawaii united, 1795; monarchy overthrown, 17 January 1893; Republic of Hawaii, 4 July 1894. Acquisitions by the United States use the source's dates, such as the Louisiana Purchase on 30 April 1803 and Florida on 22 February 1819.
 
-The geometry is decoded in MapLibre's workers (`dist/atlas-data.mjs` reads one collection of the file per source); changing year only recolours faces and filters edges. The page keeps the configurations and compact polygons for picking.
+The snapshot reads [historical vector tiles](historical-vector-renderer.md). Changing years updates the affected faces and edges in place. MapLibre uses the same tiles for rendering and picking.
 
 ## Check locally
 

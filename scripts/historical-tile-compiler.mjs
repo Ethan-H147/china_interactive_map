@@ -5,7 +5,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
-import {alignHistoricalSimplification} from './shared-historical-simplification.mjs';
+import {alignHistoricalSimplification,closeHistoricalRing,supportHistoricalEdges} from './shared-historical-simplification.mjs';
 
 export async function compileHistoricalTiles({root,output,data,inputSha256,sources=[],extra={}}){
 const {GeoJSONVT}=await import(pathToFileURL(root+'/node_modules/@maplibre/geojson-vt/dist/geojson-vt.mjs'));
@@ -40,9 +40,11 @@ function visit(z,x,y){
   // that as a valid polygon. Omit only geometry with zero drawable area;
   // untouched native source paths still decide whether descendants refine.
   for(const tile of [f,e])if(tile)tile.features=tile.features.flatMap(feature=>{
+   if(feature.type===3)for(const ring of feature.geometry)closeHistoricalRing(ring);
    const geometry=feature.geometry.filter(ring=>feature.type===3?ring.length>=4&&ring.reduce((sum,p,i)=>{const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-q[0]*p[1];},0)!==0:ring.length>=2);
    return geometry.length?[{...feature,geometry}]:[];
   });
+  supportHistoricalEdges(f,e,extent,buffer);
   // Only an empty tile or one solid face without a boundary can be reused at
   // every descendant coordinate. Coastal and political edge tiles always refine.
   const rawFaces=faces.tileIndex.tiles[nativeId(z,x,y)]?.source||[],rawEdges=edges.tileIndex.tiles[nativeId(z,x,y)]?.source||[];

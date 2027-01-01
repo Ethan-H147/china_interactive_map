@@ -7,6 +7,39 @@
 .country-switch[aria-expanded=true] .country-switch-chevron{transform:rotate(180deg)}
 body[data-atlas=singapore] .country-switch-chevron{grid-column:3;grid-row:1/span 2}
 
+/* The first visit uses the normal country picker as a permanent sidebar. */
+body[data-atlas=start] :is(.country-switch-chevron,#surprise,#settings-open,.map-top,.map-bottom,#globe-view,#zoom-lock,.north,#map-loading){display:none}
+body[data-atlas=start] #country-switch{cursor:default;opacity:1}
+body[data-atlas=start] #atlas-title-english{font:600 36px/1.2 var(--atlas-heading-font);letter-spacing:-.035em;color:var(--ink)}
+body[data-atlas=start] #account-open{margin-left:auto}
+body[data-atlas=start],body[data-atlas=start] #map{background:var(--paper)}
+html[data-color-mode=dark] body[data-atlas=start],html[data-color-mode=dark] body[data-atlas=start] #map{background:#080f16}
+body[data-atlas=start] .map-side{bottom:24px}
+.start-tooltip{position:absolute;z-index:2;pointer-events:none;white-space:nowrap}
+html[data-color-mode=dark] .start-tooltip{background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important}
+body[data-atlas=start] .startup-sidebar{display:flex;align-items:stretch;justify-content:flex-start;gap:18px;padding:28px 24px 0;color:var(--ink)}
+.startup-sidebar h2{margin:0;font:560 25px/1.25 var(--atlas-heading-font);letter-spacing:-.025em}
+.startup-sidebar #country-menu{position:static;width:auto;max-height:none;min-height:0;padding:0;border:0;border-radius:0;box-shadow:none;animation:none;background:none}
+.startup-sidebar .country-filter{margin:2px 2px 15px}
+.startup-sidebar #country-results{padding:0 0 16px;scrollbar-width:thin}
+.startup-sidebar .country-group-heading{padding:8px 0;text-transform:uppercase;letter-spacing:.12em;color:var(--red);border-bottom:1px solid var(--line)}
+.startup-sidebar .country-group-options{display:block}
+.startup-sidebar #country-menu .country-option{width:100%;min-height:44px;padding:8px 6px;background:none;box-shadow:none;border:0;border-radius:4px;color:inherit}
+.startup-sidebar #country-menu .country-option:is(:hover,:focus-visible){background:color-mix(in srgb,currentColor 6%,transparent)}
+.startup-sidebar #country-menu .country-option-title{gap:2px 10px;justify-content:space-between}
+.startup-sidebar #country-menu .country-option-title>span{font:400 14px/1.4 var(--atlas-ui-font);color:inherit;opacity:.65}
+.startup-sidebar #country-menu .country-option-title>.title-english{flex-basis:auto;font-size:16px;opacity:1}
+@media(max-width:760px){
+ body[data-atlas=start] #map-shell{top:calc(64px + env(safe-area-inset-top,0px))}
+ body[data-atlas=start] #map{height:calc(100dvh - var(--start-peek,35dvh) - 64px - env(safe-area-inset-top,0px))}
+ body[data-atlas=start] .startup-sidebar{gap:10px;padding:0 18px env(safe-area-inset-bottom,0px)}
+ body[data-atlas=start] .site-header{background:var(--paper);inset:0 0 auto;height:calc(64px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 12px 0}
+ body[data-atlas=start] .site-header h1{background:none;border:0;box-shadow:none}
+ .startup-sidebar h2{font-size:21px}
+ .startup-sidebar .country-filter{margin-bottom:4px}
+ body[data-atlas=start] .map-side{bottom:12px}
+}
+
 .country-menu{position:absolute;top:calc(100% + 8px);left:24px;z-index:1;display:flex;flex-direction:column;overflow:hidden;width:min(780px,calc(100vw - 48px));max-height:calc(var(--country-viewport,100dvh) - var(--country-menu-top,120px) - 12px);overscroll-behavior:contain;-webkit-text-size-adjust:100%;text-size-adjust:100%;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--paper);box-shadow:0 18px 48px rgba(30,26,20,.16);transform-origin:top left;animation:country-menu-in .16s var(--ease)}
 .country-menu[hidden],.country-menu [hidden]{display:none}
 .country-filter{flex:none;display:flex;align-items:center;gap:10px;margin:2px 2px 8px;padding:0 12px;border:1px solid var(--control-line,var(--line));border-radius:7px;background:var(--surface,var(--paper));color:var(--muted)}

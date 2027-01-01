@@ -20,16 +20,44 @@ async function allYears(p,c,count){
 }
 const noAuthoring=(p,c)=>assert.equal(p.requests.filter(url=>url.includes('/'+c+'/history/')&&/\/(borders|coastal-display|alaska|upper-peninsula)\.bin|\/coasts\//.test(url)).length,0,'No authoring geometry or coast packages are fetched');
 export default [
- {name:'US native history renders all 218 dates, preserves province selection and restores modern and election maps',options:{width:1440,height:960},async run(p,base){
+ {name:'Canada shares one vector source and one palette for all 161 years',options:{width:1280,height:900},async run(p,base){
+  const c='canada';await p.open(base,'#'+c);await p.settle();
+  const before=await modernState(p,c);
+  await enter(p,c);await p.evaluate('void(window.historicalSource=map.getSource("canada-first"))');
+  const paint=await p.evaluate('JSON.stringify(map.getPaintProperty("canada-first-fill","fill-color"))');
+  assert(paint.length<5000&&paint.includes('feature-state'),'The historical style is independent of polygon count');
+  await allYears(p,c,161);await assertImmutable(p,c,before);noAuthoring(p,c);
+  assert.equal(await p.evaluate('JSON.stringify(map.getPaintProperty("canada-first-fill","fill-color"))'),paint);
+  await jump(p,[-68.50,63.78],9);await year(p,c,1998);
+  assert.match(await hover(p,[-68.50,63.78]),/Franklin/);
+  await year(p,c,1999);assert.equal(await hover(p,[-68.50,63.78]),'Nunavut');
+  await p.tap('#historical-snapshot');await p.settle();
+  assert.deepEqual(await modernState(p,c),before);
+ }},
+ {name:'US native history renders all 218 dates, selects dated places and restores modern and election maps',options:{width:1440,height:960},async run(p,base){
   const c='united-states';await p.open(base,'#'+c);await p.evaluate('AtlasComfort.set({appearance:"light"});AtlasContextSourcesController.whenReady()');await p.settle();const before=await modernState(p,c);
   await enter(p,c);await p.evaluate(`void(window.historicalSource=map.getSource('${source(c)}'))`);
   const datedPaint=await p.evaluate(`JSON.stringify(mapScene.basePaint('${source(c)}-fill','fill-color'))`);await p.evaluate('AtlasRegionColorController.setMetric("population")');await p.settle();assert.equal(await p.evaluate(`JSON.stringify(mapScene.basePaint('${source(c)}-fill','fill-color'))`),datedPaint,'Modern statistics colors cannot replace snapshot ownership');await p.evaluate('AtlasRegionColorController.setMetric("none")');
   assert.equal(await p.evaluate('currentAtlas().historicalYear'),1789);assert.match(await p.evaluate('document.querySelector(".history-counts").textContent'),/13 states, 1 territory/);
   await jump(p,[-104,54],4);assert.equal(await hover(p,[-104,54]),"Rupert's Land");
   await year(p,c,1870);assert.notEqual(await hover(p,[-104,54]),"Rupert's Land");
-  await year(p,c,1840);await jump(p,[-119.5,37.2],5);await click(p,[-119.5,37.2]);assert.equal(await p.evaluate('document.getElementById("us-name").textContent'),'California');assert.match(await p.evaluate('document.getElementById("us-history-card").textContent'),/Mexico.*Held by Mexico/);
+  const heading='document.getElementById("us-name").textContent',card='document.getElementById("us-history-card").textContent';
+  await year(p,c,1836);
+  let oregon;
+  for(const point of [[-120.2,44.2],[-120,47.3],[-115,44.5]]){
+   await jump(p,point,5);await click(p,point);
+   assert.equal(await p.evaluate(heading),'Oregon Country');
+   assert.equal(await p.evaluate('document.getElementById("us-dated-unit").value'),'or_country');
+   const text=await p.evaluate(card);
+   assert.match(text,/1 October 1804 to 14 June 1846.*United States and Britain.*Hayes.*Newberry Library/);
+   assert.equal(text,oregon??=text);
+   assert(await p.evaluate('["us-statistics","us-capital-card","us-subdivisions","us-municipal-card"].every(id=>!document.getElementById(id)?.getClientRects().length)'));
+  }
+  await p.screenshot('atlantic-us-oregon-country');
+  await year(p,c,1900);assert.equal(await p.evaluate(heading),'Idaho');
+  await year(p,c,1840);await jump(p,[-119.5,37.2],5);await click(p,[-119.5,37.2]);assert.equal(await p.evaluate(heading),'Mexico');assert.match(await p.evaluate('document.getElementById("us-kind").textContent'),/Held by Mexico/i);assert.match(await p.evaluate(card),/independent from Spain since 1821/);
   await p.screenshot('atlantic-us-selected-mexico');
-  await year(p,c,1863);await jump(p,[-80.6,38.6],6);await click(p,[-80.6,38.6]);assert.match(await p.evaluate('document.getElementById("us-history-card").textContent'),/West Virginia.*20 June 1863/);
+  await year(p,c,1863);await jump(p,[-80.6,38.6],6);await click(p,[-80.6,38.6]);assert.equal(await p.evaluate(heading),'West Virginia');assert.match(await p.evaluate(card),/20 June 1863/);
   await year(p,c,1866);await jump(p,[-152,64],4);assert.equal(await hover(p,[-152,64]),'Russian America');await click(p,[-152,64]);assert.match(await p.evaluate('document.getElementById("us-history-card").textContent'),/bought it in 1867/);
   await allYears(p,c,218);await assertImmutable(p,c,before);noAuthoring(p,c);
   await p.tap('#historical-snapshot');await p.settle();assert.deepEqual(await modernState(p,c),before);assert.equal(await p.evaluate(`map.getSource('${source(c)}').type`),'geojson');assert(await p.evaluate('mapScene.assertOrder()'));
@@ -64,7 +92,7 @@ export default [
   }await click(p,test.land);await p.screenshot('atlantic-uk-'+test.year+'-coast');await p.evaluate('currentAtlas().selectDated?.("")');}
  }},
  {name:'Phone historical controls, appearances and repeated country changes',options:{width:390,height:844,mobile:true},async run(p,base){
-  for(const [country,yearValue,last]of [['united-states',1840,2000],['united-kingdom',1851,2025],['united-states',1866,2000]]){
+  for(const [country,yearValue,last]of [['united-states',1840,2000],['united-kingdom',1851,2025],['canada',1866,2026],['united-states',1866,2000]]){
    await p.open(base,'#'+country);await enter(p,country);await year(p,country,yearValue);assert.equal(await p.evaluate(`map.getSource('${country}-first').type`),'vector');assert(await p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
    await year(p,country,last);await p.evaluate('AtlasComfort.set({appearance:"dark"})');await p.settle();assert(await p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'));await p.screenshot('atlantic-'+country+'-phone');await p.evaluate('AtlasComfort.set({appearance:"light"})');
   }

@@ -57,6 +57,9 @@ for(const [country,html] of pages){
  const selection=byClass('country-selection')[0],heading=byClass('country-selection-heading')[0],cards=byClass('country-info-cards')[0],subdivisions=byClass('country-subdivisions')[0],actions=byClass('country-place-actions')[0];
  assert.deepEqual(selection.children,[heading,cards,subdivisions,actions],country+' has the universal detail order');
  assert.equal(byClass('sidebar-tools').length,1);assert.equal(byClass('sidebar-scroll').length,1);assert.equal(byClass('sidebar-footer').length,1);
+ const footer=byClass('sidebar-footer')[0],compare=footer.children.find(n=>n.attributes.id?.endsWith('compare-open'));
+ assert.equal(footer.children.at(-1),byClass('atlas-community')[0],country+' keeps report and support together at the end');
+ if(compare)assert.equal(footer.children[1],compare,country+' keeps sources before comparison');
  assert.equal(byClass('search-wrap').length,1,country+' uses the universal search field');
  assert.equal(heading.children.filter(n=>n.tag==='h2').length,1,country+' uses the universal selected-place heading');
  assert.equal(byClass('country-card-anchor').length,1);assert(descends(byClass('country-card-anchor')[0],cards));assert(/\bhidden\b/.test(byClass('country-card-anchor')[0].raw),'No descriptive paragraph under the heading');

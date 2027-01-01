@@ -183,9 +183,9 @@
   }
   .sidebar .sidebar-footer .atlas-community {grid-column:1/-1;gap:6px}
   .sidebar .sidebar-footer>details {grid-column:1/-1}
-  .sidebar .sidebar-footer>details summary {min-height:40px}
+  .sidebar .sidebar-footer>details>summary {min-height:40px;padding-block:11px}
   .sidebar .sidebar-footer :is(a, button) { display: flex; align-items: center; text-align: left; min-height: 40px; font-size: 12px; }
-  .sidebar .sidebar-footer :is(button,a):nth-child(even) { justify-content: flex-end; text-align: right; }
+  .sidebar-footer>:is(button,a):nth-child(even),.sidebar-footer .atlas-community>a { justify-content: flex-end; text-align: right; }
   .maplibregl-control-container .maplibregl-ctrl-attrib.atlas-sources { margin: 0 calc(12px + env(safe-area-inset-right, 0px)) 8px 0; width: 32px; height: 32px; }
   .atlas-sources.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { width: 32px; height: 32px; font-size: 16px; background: var(--paper); }
   .atlas-sources.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner { bottom: 36px; max-height: min(300px, calc(100dvh - var(--sheet-height) - 58px)); }
@@ -276,6 +276,7 @@
   #atlas-account :is(.quiz-collection-tabs,.quiz-view-tabs) {border-radius:10px}
   #atlas-account :is([data-trophy-reset],[data-trophy-back],[data-trophy-download]):not([hidden]) {min-height:44px;display:inline-flex;align-items:center}
   .sidebar .pronunciation-button {width:44px;height:44px;padding:12px}
+  .sidebar .pronunciation-button[data-language-label] {width:auto;min-width:44px;padding-inline:5px;white-space:nowrap}
   .sidebar input[type=search] {text-overflow:ellipsis}
   .sidebar .pronunciation-button svg {width:19px;height:19px}
   .sidebar-tools [id$=search-results]:not([hidden]) {overscroll-behavior:contain;overflow-y:auto;max-height:min(260px,calc(var(--sheet-height) - 146px))}

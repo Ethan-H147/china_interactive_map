@@ -26,16 +26,17 @@ export default [
  {name:'Canada historical divisions have their own cards and dated coastlines',options:{width:1360,height:900},async run(p,base){
   await p.open(base,'#canada');await p.settle();
   await p.evaluate('void document.getElementById("historical-snapshot").click()');
-  await p.waitFor('!!map.getLayer("canada-history-fill")',{timeout:45000});await p.settle();
+  await p.waitFor('map.getSource("canada-first")?.type==="vector"',{timeout:45000});await p.settle();
+  await p.evaluate('void(window.canadaHistorySource=map.getSource("canada-first"))');
   assert.equal(await p.evaluate('document.querySelectorAll("#canada-history-dock [data-year]").item(0).dataset.year'),'1866');
-  await pan(p,'canada-history-fill');
+  await pan(p,'canada-first-fill');
   await tick(p,'canada-history-dock',1866);
   await pick(p,[-76.6,45.4]);
   await p.waitFor(heading+'.includes("Province of Canada")',{timeout:15000});
   assert.match(await p.evaluate(historyCard+'.textContent'),/Canada East and Canada West/);
   assert.equal(await p.evaluate('document.getElementById("ca-dated-unit").value'),'PC');
   assert.equal(await p.evaluate('document.getElementById("ca-explore-panel").hidden'),false);
-  assert(await p.evaluate('(()=>{const d=map.getSource("canada-history-selection")?.serialize().data;return typeof d==="string"&&/[?&]unit=\\d/.test(d)})()'),'The selected division is outlined');
+  assert(await p.evaluate('map.getLayer("canada-first-selected").sourceLayer==="edges"&&JSON.stringify(map.getPaintProperty("canada-first-selected","line-opacity")).includes("match")'),'The selected division uses the shared historical edges');
   await pick(p,[-98,51.8]);
   await p.waitFor(heading+'.includes("Rupert")',{timeout:15000});
   await tick(p,'canada-history-dock',1870);
@@ -46,8 +47,10 @@ export default [
   await p.waitFor(heading+'.includes("Yukon")',{timeout:15000});
   await tick(p,'canada-history-dock',2003);
   assert.match(await p.evaluate(heading),/^Yukon/);
+  assert(await p.evaluate('canadaHistorySource===map.getSource("canada-first")'),'Dates and selections retain the same source');
+  assert(!p.requests.some(url=>url.includes('/canada/history/borders.bin')),'No full mosaic download');
   await p.evaluate('void document.getElementById("historical-snapshot").click()');await p.settle();
-  assert(await p.evaluate('!map.getLayer("canada-history-fill")&&'+historyCard+'.hidden'));
+  assert(await p.evaluate('map.getSource("canada-first").type==="geojson"&&'+historyCard+'.hidden'));
  }},
  {name:'Canada federal elections use the ridings of each election and count seats',options:{width:1360,height:900},async run(p,base){
   await p.open(base,'#canada');await chooseMapView(p,'elections');

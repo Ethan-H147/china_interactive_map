@@ -28,7 +28,7 @@ export async function login(p,email='atlas@example.test'){
  await p.tap('#account-open');await p.waitFor(`document.getElementById('account-form').getAttribute('aria-busy')!=='true'`);
  await p.evaluate(`document.getElementById('account-email').value=${JSON.stringify(email)};document.getElementById('account-password').value='Atlas-test-password-123';document.getElementById('account-form').requestSubmit()`);
  await p.waitFor(`document.getElementById('atlas-account').dataset.signedIn==='true'`);
- await p.waitFor(`document.querySelector('[data-record-status]').textContent==='Synced to your account'`);
+ await p.waitFor(`document.querySelector('[data-record-status][data-state=synced][aria-busy=false]')?.textContent===''`);
 }
 export async function chooseCountry(p,country){
  if(await p.evaluate("!document.querySelector('[data-country-detail]').hidden"))await p.tap('[data-country-back]');else await p.tap('[data-quiz-view=countries]');

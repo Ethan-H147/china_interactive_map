@@ -1,6 +1,17 @@
 // Country differences belong in data declarations, not in the renderer or UI.
 import './countries.js';
 const {ids,countries}=globalThis.AtlasCountries;
+// Only the loaded boundary chunk needs a paint lookup. Keep its identifiers
+// out of the serialized map style and release them with the GeoJSON source.
+export const sourceRegionIds=new WeakMap();
+export const shadePalette=['#e3eee9','#c7e2d8','#a5d2c8','#7bb9b1','#529ca4','#367b8d','#285675'];
+export const missingColor='#d6d5cf';
+// Keep literal colors in the style so the scene can apply dark mode and hover.
+// Zero (or absent state) draws the normal or selected fill.
+export const metricPalette=[...shadePalette,missingColor];
+export function metricFill(base){
+ return ['match',['number',['feature-state','metricShade'],0],...metricPalette.flatMap((color,i)=>[i+1,color]),base];
+}
 // Statistics paths, colour levels and level names are declared per country in countries.js.
 export const countryColorData=Object.fromEntries(ids.map(id=>[id,{statistics:countries[id].statistics,...countries[id].colors}]));
 export const colorMetrics = ['population','populationDensity','gdp','gdpPerCapita'];

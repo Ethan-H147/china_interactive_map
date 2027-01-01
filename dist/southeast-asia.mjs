@@ -10,6 +10,7 @@ import {renderStatistics,clearStatistics} from './statistics.mjs';
 import {cameraSettled} from './interaction-policy.mjs';
 import {legacyStylingActive,getSettings} from './settings.mjs';
 import {singaporeLabel,readSingaporeLanguage,singaporeLanguages} from './singapore-languages.mjs';
+import {renderRegionalNames} from './regional-names.mjs';
 
 import './countries.js';
 const registry=globalThis.AtlasCountries;
@@ -36,7 +37,7 @@ export async function addCountryPortal(map,host,country){
  kindId:`${prefix}-selection-kind`,
  nameId:`${prefix}-selection-name`,
  nameLang:``,
- names:`<p id="${prefix}-selection-local" class="country-local"></p><p id="${prefix}-selection-other-names" class="country-local" hidden></p>`
+ names:`<p id="${prefix}-selection-local" class="country-local"></p><div id="${prefix}-selection-other-names" class="place-name-variants" hidden></div>`
 },
  cards:`<div id="${prefix}-selection-meta" class="country-card-anchor" hidden></div>`,
  subdivisions:`<details id="${prefix}-subdivisions" hidden><summary id="${prefix}-child-summary">${isMalaysia?'Districts':'Planning areas'}</summary><div id="${prefix}-children" class="archipelago-children"></div></details>`,
@@ -55,24 +56,17 @@ export async function addCountryPortal(map,host,country){
  function setLanguage(value){if(isMalaysia)return;language=singaporeLanguages.some(([code])=>code===value)?value:'en';try{localStorage.setItem('boundary-atlas-singapore-language-v1',language);}catch{}const control=sidebar.querySelector('[data-singapore-language]');if(control)control.value=language;if(selected)selectionNames();if(catalogue)populateRegions();updateLabels();}
  const name=record=>isMalaysia?record.en:singaporeLabel(record,language);
  function selectionNames(){
-  const original=name(selected),alternatives=isMalaysia?[selected.local]:['en','zh','ms','ta'].filter(code=>code!==language).map(code=>selected.names[code]);
-  const distinct=[...new Set(alternatives.filter(v=>v&&v!==original))];
-  let title=original,subtitle=distinct.join(' / '),others='';
-  if(!isMalaysia&&getSettings().localNameFirst){
-   const en=selected.names.en,local=language==='en'?distinct.find(v=>v!==en):original;
-   if(local&&en&&local!==en){title=local;subtitle=en;others=distinct.filter(v=>v!==local&&v!==en).join(' / ');}
+  const names=selected.names;
+  const local=[language,'zh','ms','ta'].find(code=>names[code]&&names[code]!==names.en);
+  const [title,subtitle]=local&&getSettings().localNameFirst?[local,'en']:['en',local];
+  $('selection-name').textContent=names[title];$('selection-name').lang=title;
+  const second=$('selection-local'),other=$('selection-other-names');
+  second.replaceChildren();second.hidden=!subtitle;
+  if(subtitle){
+   const span=document.createElement('span');span.lang=subtitle;span.textContent=names[subtitle];second.append(span);
   }
-  const languageOf=value=>['en','zh','ms','ta'].find(code=>selected.names[code]===value)||'';
-  $('selection-name').textContent=title;$('selection-name').lang=isMalaysia?'en':languageOf(title);
-  for(const [element,value] of [[$('selection-local'),subtitle],[$('selection-other-names'),others]]){
-   element.replaceChildren();element.hidden=!value;
-   if(isMalaysia||!value){element.textContent=value;continue;}
-   for(const part of value.split(' / ')){
-    const span=document.createElement('span');span.lang=languageOf(part);span.textContent=part;
-    if(element.childNodes.length)element.append(' / ');
-    element.append(span);
-   }
-  }
+  renderRegionalNames(other,selected,{shownNames:[names.en,names[local]]});
+  other.hidden=!other.childElementCount;
 
   setRegionBreadcrumb(selected,r=>{const p=index.get(r.parent);return p?.level>0?p:null;},name,select);
   for(const childButton of $('children').querySelectorAll('button'))childButton.textContent=name(index.get(childButton.dataset.region));

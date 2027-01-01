@@ -8,7 +8,7 @@ import './countries.js';
 const ids=['globe-overview-land','globe-overview-borders'];
 const unclaimed=open=>['all',['!=',['coalesce',['get','claimedBy'],''],open],['any',['!',['has','claimants']],['in',open||'-',['get','claimants']]]];
 export async function addGlobeOverview(map){
- let ready=false,disposed=false,bordersVisible=false,handoff,lastCountry,activeCountry=globalThis.AtlasEntry?.current||'china',paintedCountry=activeCountry,pendingCountry,replaceLand=[];
+ let ready=false,disposed=false,bordersVisible=false,handoff,lastCountry,activeCountry=globalThis.AtlasEntry?.current||'start',paintedCountry=activeCountry,pendingCountry,replaceLand=[];
  const wrapHooks=new Map(),borderZoom=createBorderZoomPolicy();
  const pinSources=()=>{for(const id of ids){
   const source=map.getSource(id);if(source)source.reparseOverscaled=false;
@@ -62,7 +62,7 @@ export async function addGlobeOverview(map){
   const registry=globalThis.AtlasCountries,definition=registry.countries[country],replaced=replaceContexts.length?replaceContexts:definition?.snapshot?.replaces;
   if(map.getLayer(ids[0])){
    const color=country==='china'?'#e9dfc9':countryFill(definition)||'#d7d7d3';
-   map.setPaintProperty(ids[0],'fill-color',['case',['==',['get','country'],country],color,backgroundLandColor()]);
+   map.setPaintProperty(ids[0],'fill-color',country==='start'?'#c8c9c6':['case',['==',['get','country'],country],color,backgroundLandColor()]);
    map.setFilter(ids[0],['all',unclaimed(country),...(replaced?.length?[['!',['in',['get','country'],['literal',replaced]]]]:[])]);
    pendingCountry=country;
   }else paintedCountry=country;

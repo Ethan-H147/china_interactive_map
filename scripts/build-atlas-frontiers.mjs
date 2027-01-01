@@ -188,3 +188,4 @@ await (await import('./brazil-bolivia-frontier.mjs')).preserveBrazilBoliviaBorde
 
 // Restore the shared Thailand/Malaysia land border without the older spur.
 (await import('./thailand-malaysia-frontier.mjs')).preserveThailandMalaysiaBorder();
+(await import('./altai-junction.mjs')).preserveAltaiJunction();

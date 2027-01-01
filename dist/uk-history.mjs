@@ -1,3 +1,4 @@
+import {ukOutposts} from './uk-outposts.mjs';
 const kinds = [
   ['home', 'Home nation', '#94add6', ['Home nation']],
   ['crown', 'Crown dependency or separate kingdom', '#b8b3b0', ['Separate kingdom', 'Crown dependency']],
@@ -14,6 +15,7 @@ const kingdom = year => year < 1801 ? 'Kingdom of Great Britain' : year < 1922 ?
   'United Kingdom after the Irish Free State' : 'United Kingdom of Great Britain and Northern Ireland';
 
 export const ukHistory = {
+  posts: ukOutposts,
   label: 'Historical snapshot',
  vectorTiles:true,
   store: 'atlas-uk-history-year',
@@ -47,10 +49,25 @@ export const ukHistory = {
   source: 'data/europe/united-kingdom/history/sources.json',
   omitFrontiers: year => ({
     country: 'GBR',
+    ibcFrom: year >= 1818 && year < 1846 ? 22 : null,
     pairs: [
-      ...(year >= 1858 && year < 1947 ? ['IND-PAK', 'BGD-IND'] : []),
-      ...(year >= 1899 && year < 1956 ? ['SDN-SSD', 'SSD-SDN'] : []),
-      ...(year >= 1920 && year < 1948 ? ['ISR-PSX', 'ISR-PSE'] : []),
+      // Suppress the modern comparison line only while the dated
+      // territory already covers it or draws its own boundary.
+      ...(year >= 1836 && year < 1947 ? ['BGD-IND'] : []),
+      ...(year >= 1849 && year < 1947 ? ['IND-PAK'] : []),
+      ...(year >= 1885 && year < 1947 ? ['IND-PAK-KASHMIR'] : []),
+      ...(year >= 1826 && year < 1948 ? ['BGD-MMR'] : []),
+      ...(year >= 1834 && year < 1948 ? ['MMR-IND'] : []),
+      ...(year >= 1895 && year < 1963 ? ['KEN-TZA', 'KEN-SSD'] : []),
+      // At Luangwa and the Nyasaland fork the ends of the modern
+      // Mozambique line overlap two different surveyed river paths.
+      ...(year >= 1899 && year < 1964 ? ['MWI-ZMB', 'MOZ-ZMB'] : []),
+      ...(year >= 1890 && year < 1980 ? ['ZMB-ZWE'] : []),
+      ...(year >= 1922 && year < 1961 ? ['TZA-ZMB', 'MWI-TZA'] : []),
+      // The condominium already draws the dated boundary of both
+      // Bir Tawil and Halaib, including the 1902 administrative change.
+      ...(year >= 1899 && year < 1956 ? ['SDN-SSD', 'SSD-SDN', 'EGY-SDN', 'BRT-EGY', 'BRT-SDN'] : []),
+      ...(year >= 1920 && year < 1948 ? ['ISR-PSX', 'ISR-PSE', 'ISR-JOR', 'JOR-PSE'] : []),
       ...(year >= 1878 && year < 1960 ? ['CYN-CYP', 'CYP-CYN'] : [])
     ]
   })

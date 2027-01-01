@@ -4,11 +4,15 @@ import {describeShared} from './us-elections.mjs';
 
 export const usHistory={
  label:'Historical snapshot',
- vectorTiles:true,store:'atlas-us-history-year',file:'history/borders.bin',defaultYear:1789,
+ standalone:true,vectorTiles:true,searchLabel:'Search historical divisions',store:'atlas-us-history-year',file:'history/borders.bin',defaultYear:1789,
  sourceName:'Newberry Library, Atlas of Historical County Boundaries',source:'https://publications.newberry.org/ahcb/',
  outside:'Not part of the United States',
+ // Section 22 straddles the eastern junction. The dated US edges already
+ // draw its eastern continuation, so the modern stroke can stop here too.
+ omitFrontiers:year=>({ibcFrom:year<1846?22:null}),
  title:year=>'Boundary changes in '+year,
  kindLabel(unit,kind){
+  if(kind==='claims')return unit.type;
   if(kind==='state')return unit.type==='District of Columbia'?'Federal district':'State';
   if(kind==='territory')return 'Territory';
   if(kind==='unorganized')return 'Unorganized territory';

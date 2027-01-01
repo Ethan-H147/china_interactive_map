@@ -66,8 +66,13 @@ export function settlementFeatures(records,precomputed){const zooms=records.ever
 // is baked at a tile's zoom and can leave old close-up tiles opaque during zoom-out.
 // Layer minzoom and camera opacity both use the current frame, even for stale tiles.
 export function settlementDotOpacity(dotzoom){return ['interpolate',['linear'],['zoom'],dotzoom-.25,0,dotzoom,1];}
+export function settlementDotPaint(color){
+ const hover=['boolean',['feature-state','hover'],false];
+ return {'circle-radius':['interpolate',['linear'],['zoom'],4,['case',hover,4,2],10,['case',hover,5.5,4]],
+  'circle-color':color,'circle-stroke-color':'#fff','circle-stroke-width':['case',hover,1.5,1]};
+}
 export function settlementDotLayers(id,features,color){
- const paint={'circle-radius':['interpolate',['linear'],['zoom'],4,2,10,4],'circle-color':color,'circle-stroke-color':'#fff','circle-stroke-width':1};
+ const paint=settlementDotPaint(color);
  const tiers=[...new Set(features.features.map(f=>f.properties.dotzoom))].filter(z=>z<=21).sort((a,b)=>a-b);
  return [...tiers.map(z=>({id:id+'-density-'+z*4,type:'circle',source:id,minzoom:z-.25,filter:['==',['get','dotzoom'],z],layout:{visibility:'none'},paint:{...paint,'circle-opacity':settlementDotOpacity(z),'circle-stroke-opacity':settlementDotOpacity(z),'circle-opacity-transition':{duration:0},'circle-stroke-opacity-transition':{duration:0}}})),{id,type:'circle',source:id,filter:['==',['get','id'],''],layout:{visibility:'none'},paint}];
 }

@@ -55,7 +55,7 @@ html[data-reduce-motion] *,html[data-reduce-motion] *::before,html[data-reduce-m
 :root[data-local-name-first] #singapore-sidebar .country-selection-heading>h2{font-size:var(--place-heading-size,36px)!important;line-height:1.18;color:var(--ink);margin:0 0 7px}
 :root[data-local-name-first] #singapore-sidebar .country-selection-heading>p.country-local{font-size:23px!important;line-height:1.35;color:#737780!important;margin:0 0 18px}
 
-:root[data-local-name-first] #singapore-sidebar .country-selection-heading>p[id$="other-names"]{color:#737780!important}
+:root[data-local-name-first] .country-selection-heading>.country-local-language{order:0;margin-top:0}
 
 
 /* Keep the place title and its local name in the original country typography. */

@@ -19,7 +19,7 @@ body[data-atlas=korea] .map-mode button,body[data-atlas=mongolia] .map-mode butt
 body[data-atlas=korea] .map-mode button[aria-pressed=true],body[data-atlas=mongolia] .map-mode button[aria-pressed=true]{background:var(--red);color:#fff}
 .map-mode #mode-lock[aria-pressed=true]{background:var(--accent-soft);color:var(--red)}
 body[data-atlas=korea] .quiet-button,body[data-atlas=mongolia] .quiet-button,body[data-atlas=korea] .search-result,body[data-atlas=mongolia] .search-result,.korea-sidebar #k-region-list button,.mongolia-sidebar #m-region-list button{background:var(--surface-soft);border-color:var(--line)}
-body[data-atlas=korea] .sidebar-footer button,body[data-atlas=mongolia] .sidebar-footer button,.korea-sidebar #k-subdivisions summary{color:var(--muted)}
+.korea-sidebar #k-subdivisions summary{color:var(--muted)}
 body[data-atlas=korea] .surprise,body[data-atlas=mongolia] .surprise{border-color:var(--line)}
 body[data-atlas=korea] .line,body[data-atlas=mongolia] .line{border-color:var(--red)}
 body[data-atlas=korea] .korea-marker,body[data-atlas=mongolia] .korea-marker{color:var(--ink)}

@@ -48,28 +48,33 @@ try{
   ]);
   window.maplibregl=renderer;
   const {initial,lowMemory}=window.AtlasEntry;
-  const country=window.AtlasCountries.countries[initial];
+  let country=window.AtlasCountries.countries[initial];
+  const start=country?null:await import('./start.mjs');
+  const projection=()=>!country||country.polar?'globe':settings.getSettings().projection;
   // Keep a daylight base for the scene to restore when the device theme changes.
-  const background=country.background||'#f4f0e7';
+  const background=start?'#e7edf0':country.background||'#f4f0e7';
   renderer.setWorkerCount(lowMemory?1:2);
   const map=new renderer.Map({
     container:'map',maxTileCacheSize:lowMemory?12:48,maxTileCacheZoomLevels:2,
     ...(lowMemory?{pixelRatio:Math.min(devicePixelRatio||1,2)}:{}),
     style:{
-      version:8,projection:{type:country.polar?'globe':settings.getSettings().projection},
+      version:8,projection:{type:projection()},
       sources:{},layers:[{id:'background',type:'background',paint:{'background-color':background}}],transition:{duration:0,delay:0}
     },
-    center:country.map?.center||[105,36],zoom:country.map?.zoom??3,
-    ...(!country.map?.center&&country.home.bounds?{bounds:country.home.bounds,fitBoundsOptions:{padding:30}}:{}),
-    minZoom:.5,maxZoom:16,renderWorldCopies:!!country.worldCopies,
+    ...(start?start.worldCamera(document.getElementById('map')):countryCamera(country)),
+    minZoom:.5,maxZoom:start?6:16,renderWorldCopies:!!country?.worldCopies,
     dragRotate:false,pitchWithRotate:false,touchPitch:false,maxPitch:0,attributionControl:false,
     canvasContextAttributes:performanceSettings.contextOptions(),fadeDuration:0
   });
+  function countryCamera(info){
+    if(!info.map?.center&&info.home.bounds)return {bounds:info.home.bounds,fitBoundsOptions:{padding:30}};
+    return {center:info.map?.center||[105,36],zoom:info.map?.zoom??3};
+  }
   window.AtlasEntry.map=map;
   const rememberCamera=event=>{
     if(event.originalEvent)window.AtlasEntry.previewCamera={center:map.getCenter(),zoom:map.getZoom()};
   };
-  map.on('move',rememberCamera);
+  if(!start)map.on('move',rememberCamera);
   window.AtlasEntry.finishPreview=()=>{
     map.off('move',rememberCamera);
   };
@@ -77,6 +82,19 @@ try{
     const [,scene,land]=await Promise.all([new Promise(resolve=>map.once('load',resolve)),sceneReady,landReady]);
     scene.createMapScene(map);
     await renderer.importScriptInWorkers(new URL('maplibre-worker-protocols.mjs',location.href).href);
+    if(start){
+      const overview=await land.addOverview(map);
+      if(overview&&!window.AtlasEntry.current)await start.chooseOnMap(map);
+      country=window.AtlasCountries.countries[await window.AtlasEntry.firstCountry];
+      map.stop().resize().setMaxZoom(16).setRenderWorldCopies(!!country.worldCopies);
+      if(map.getProjection().type!==projection())map.setProjection({type:projection()});
+      map.setPaintProperty('background','background-color',country.background||'#f4f0e7');
+      overview?.setCountry(country.id);
+      const camera=countryCamera(country);
+      if(camera.bounds)map.fitBounds(camera.bounds,{...camera.fitBoundsOptions,animate:false});
+      else map.jumpTo(camera);
+      map.on('move',rememberCamera);
+    }
     // The same per-map promise is reused by app.js.
     land.addOverview(map).then(overview=>{
       if(!overview||map.getZoom()>=7||country.polar)return;

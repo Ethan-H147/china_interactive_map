@@ -15,10 +15,10 @@ const nationalThumbnails={'united-kingdom':'vendor/flag-gb-3x5.svg',ireland:'ven
 export const configurations=Object.fromEntries(Object.entries(definitions).map(([country,definition])=>[country,{country,firstLabel:'Country',searchLabel:'Find a place',...definition,base:`data/europe/${country}/`,nationalFlag:nationalThumbnails[country]||`vendor/flag-${definition.prefix}.svg`,contextLabels:true,flags:{},detailFlags:{},hasStatistics:()=>!!definition.statistics,attribution:`${definition.name}: <a href="data/europe/${country}/sources.json">Boundary sources & coverage</a>${definition.boundaryCredit?' · '+definition.boundaryCredit:''}${['qatar','saudi-arabia'].includes(country)?' · Inlet coast © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>':''}`}]));
 
 // Native forms retain the official catalogue; Navarre: https://bon.navarra.es/eu/
-// Spain's cards follow the atlas heading hierarchy. Language labels precede native forms.
+// Show Spanish as the local subtitle and label the remaining forms.
 function renderSpanishNames(container,record){
  const regionalNames=spanishNameRows(record).filter(([,lang,name])=>lang!=='es'&&name).map(([language,lang,text])=>({language,lang,text}));
- renderRegionalNames(container,{...record,regionalNames},{labelFirst:true,shownNames:[record.en,spanishCardNames(record).local]});
+ renderRegionalNames(container,{...record,regionalNames},{shownNames:[record.en,spanishCardNames(record).local]});
 }
 
 
@@ -46,24 +46,24 @@ export function createEurope(map,host){
   if(['united-kingdom','france'].includes(country))Object.assign(config,{
    nameVariants:{collapseAfter:3},
    cardNames:record=>({...record,local:country==='united-kingdom'?'':record.local?.trim()||'',localLang:country==='france'?'fr':'en'}),
-   renderCardNames:(container,record)=>renderRegionalNames(container,atlanticRegionalNames(record),{labelFirst:true,shownNames:[record.en,country==='france'?record.local:'']}),
+   renderCardNames:(container,record)=>renderRegionalNames(container,atlanticRegionalNames(record),{shownNames:[record.en,country==='france'?record.local:'']}),
    nameAliases:record=>atlanticRegionalNames(record).regionalNames.flatMap(name=>[name.text,...(name.aliases||[])])
   });
-  if(['croatia','estonia','germany','slovenia'].includes(country))config.renderCardNames=(container,record)=>renderRegionalNames(container,record,{labelFirst:true});
+
   if(country==='spain')Object.assign(config,{cardNames:spanishCardNames,renderCardNames:renderSpanishNames,nameAliases:record=>spanishNameRows(record).map(([, ,name])=>name).filter(Boolean)});
   if(country==='denmark')Object.assign(config,{
-   renderCardNames:(container,record)=>renderRegionalNames(container,{...record,regionalNames:getPlacePronunciations(country,record.id).filter(entry=>entry.nameSource).map(entry=>({lang:entry.language,language:'Danish',text:entry.text}))},{labelFirst:true})
+   renderCardNames:(container,record)=>renderRegionalNames(container,{...record,regionalNames:getPlacePronunciations(country,record.id).filter(entry=>entry.nameSource).map(entry=>({lang:entry.language,language:'Danish',text:entry.text}))})
   });
   if(country==='belgium')Object.assign(config,{
    cardNames:record=>{const primary=getPlacePronunciations(country,record.id)[0];return {...record,local:primary?(primary.text===record.en?'':primary.text):record.local,localLang:primary?.language||record.localLang};},
-   renderCardNames:(container,record)=>renderRegionalNames(container,{...record,regionalNames:getPlacePronunciations(country,record.id).slice(1).map(entry=>({lang:entry.language,language:{nl:'Dutch',fr:'French',de:'German'}[entry.language],text:entry.text}))},{labelFirst:true,shownNames:[record.en,getPlacePronunciations(country,record.id)[0]?.text||record.local]})
+   renderCardNames:(container,record)=>renderRegionalNames(container,{...record,regionalNames:getPlacePronunciations(country,record.id).slice(1).map(entry=>({lang:entry.language,language:{nl:'Dutch',fr:'French',de:'German'}[entry.language],text:entry.text}))},{shownNames:[record.en,getPlacePronunciations(country,record.id)[0]?.text||record.local]})
   });
   if(country==='switzerland')Object.assign(config,{
    cardNames:swissCardNames,
-   renderCardNames:(container,record)=>renderRegionalNames(container,{...record,regionalNames:swissSecondaryNameRows(record)},{labelFirst:true,collapseAfter:3}),
+   renderCardNames:(container,record)=>renderRegionalNames(container,{...record,regionalNames:swissSecondaryNameRows(record)}),
    nameAliases:record=>swissNameRows(record).map(n=>n.text)
   });
-  if(country==='italy')Object.assign(config,{cardNames:italianCardNames,renderCardNames:(container,record)=>renderRegionalNames(container,{...record,regionalNames:italianNameRows(record).filter(([,lang,name])=>lang!=='it'&&name).map(([language,lang,text])=>({language,lang,text}))},{labelFirst:true,shownNames:[italianCardNames(record).en,italianCardNames(record).local]}),nameAliases:record=>italianNameRows(record).map(([, ,name])=>name).filter(Boolean)});
+  if(country==='italy')Object.assign(config,{cardNames:italianCardNames,renderCardNames:(container,record)=>renderRegionalNames(container,{...record,regionalNames:italianNameRows(record).filter(([,lang,name])=>lang!=='it'&&name).map(([language,lang,text])=>({language,lang,text}))},{shownNames:[italianCardNames(record).en,italianCardNames(record).local]}),nameAliases:record=>italianNameRows(record).map(([, ,name])=>name).filter(Boolean)});
   const flagSet=registry.countries[country].flagSet;
   const selectedFlags=flags[country]||(flagSet?(await flagSets[flagSet]())[country]:null);
   Object.assign(config.flags,selectedFlags?.firstFlags);

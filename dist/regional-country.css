@@ -87,6 +87,8 @@ body[data-atlas=vatican-city] .region-color-control,body[data-atlas=vatican-city
 .regional-name-row bdi:lang(bo),.regional-name-row bdi:lang(lbj),.country-local:lang(lbj){font-family:'Noto Serif Tibetan',serif;line-height:1.8}.regional-name-row bdi:lang(sat),.regional-name-row bdi:lang(mni){font-family:'Nirmala UI','Segoe UI',sans-serif}
 
 .country-local-language:not([hidden]){margin-top:16px}.country-local-language:not([hidden])+.country-local{margin-top:5px}
+.place-name-variants .regional-name-row{margin:14px 0 0}
+.regional-name-row>.name-caption{margin-bottom:5px}
 
 :root[data-atlas=australia],.country-option[data-atlas=australia]{--ink:#303a29;--muted:#737c67;--red:#657331;--red-dark:#475324;--gold:#a58929;--line:#dce2cf;--paper:#fffef8;--map:#f3f4eb}body[data-atlas=australia],.country-option[data-atlas=australia]{--accent-soft:#65733114;--surface-soft:#f0f3e8;--title-accent:#657331;--header-stripe:linear-gradient(90deg,#00843d 0 50%,#ffcd00 50%)}
 :root[data-atlas=new-zealand],.country-option[data-atlas=new-zealand]{--ink:#28354b;--muted:#6d7990;--red:#3e5f91;--red-dark:#2d4770;--gold:#b53f48;--line:#dbe2ed;--paper:#fdfdff;--map:#eef1f7}body[data-atlas=new-zealand],.country-option[data-atlas=new-zealand]{--accent-soft:#3e5f9114;--surface-soft:#eff2f8;--title-accent:#b53f48;--header-stripe:linear-gradient(90deg,#00247d 0 50%,#fff 50% 75%,#cc142b 75%)}
@@ -114,3 +116,5 @@ body[data-atlas=uruguay],.country-option[data-atlas=uruguay]{--header-stripe:lin
 /* Keep Vietnamese stacked tone marks in the same glyph as their vowel. */
 #vietnam-sidebar .country-selection h2,#vietnam-sidebar .first-quiz-question{font-family:'Times New Roman',serif}
 #australia-sidebar .country-selection-heading>h2.long-name{font-size:calc(var(--place-heading-size,36px)*.9)!important}
+.post-label{color:#514237}
+.fort-label::before{content:"";display:inline-block;width:11px;height:11px;background:currentColor;margin-right:4px;clip-path:polygon(0 0,20% 0,20% 22%,40% 22%,40% 0,60% 0,60% 22%,80% 22%,80% 0,100% 0,100% 38%,88% 46%,88% 89%,96% 89%,96% 100%,61% 100%,61% 68%,50% 60%,39% 68%,39% 100%,4% 100%,4% 89%,12% 89%,12% 46%,0 38%)}

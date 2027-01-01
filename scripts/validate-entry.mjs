@@ -25,7 +25,13 @@ for(const country of ['china','korea','mongolia','japan','philippines','indonesi
  const restored=boot('',country,{developer});assert.equal(restored.location.hash,'#'+country);assert.equal(restored.entry.initial,country,'Remember the country after closing/reopening');
  restored.entry.ready();assert(!restored.context.document.documentElement.dataset.starting);
 }
-const fresh=boot();assert.equal(fresh.entry.initial,'china');assert.equal(fresh.location.hash,'#china');assert.equal(fresh.context.document.documentElement.dataset.atlas,'china');
+const fresh=boot();assert.equal(fresh.entry.initial,null);assert.equal(fresh.location.hash,'#start');assert.equal(fresh.context.document.documentElement.dataset.atlas,'start');
+assert.deepEqual(fresh.fetched,[]);assert.equal(fresh.stored.size,0);
+const preview=boot('#start','japan');
+assert.equal(preview.entry.current,null);assert.equal(preview.stored.get('boundary-atlas-country-v1'),'japan');
+preview.entry.remember('brazil');assert.equal(await preview.entry.firstCountry,'brazil');assert.equal(preview.location.hash,'#brazil');
+preview.entry.ready();preview.location.hash='#start';preview.listeners.hashchange();assert.equal(preview.location.hash,'#brazil');
+assert.equal(boot('',undefined,{blocked:true}).location.hash,'#start');
 for(const profile of [{mobile:true},{touch:true},{memory:2}]){const phone=boot('#china',undefined,profile);assert(phone.entry.lowMemory);assert(!phone.fetched.some(url=>url.includes('.pack.bin')),'Low-memory devices skip the full-country preload');}
 assert.equal(boot('#china',undefined,{memory:undefined}).entry.lowMemory,false);
 for(const country of ['south-africa','botswana','namibia','eswatini','lesotho'])assert.equal(boot('#'+country,'china').entry.initial,country,'Released southern African countries open publicly');
@@ -34,7 +40,7 @@ for(const country of ['united-kingdom','spain','france','italy']){const unreleas
 const argentinaLink='#argentina/view='+encodeURIComponent(JSON.stringify({country:'argentina',selection:'AR-CITY-21'}));
 assert.equal(boot(argentinaLink,'japan').location.hash,argentinaLink,'Shared Argentine views open publicly without losing their selection');
 for(const [country,selection] of [['malaysia','MY-01'],['singapore','SG-PN']]){const hash='#'+country+'/view='+encodeURIComponent(JSON.stringify({country,selection}));assert.equal(boot(hash,'china').location.hash,hash,'Shared public views preserve their country and selection');}
-assert.equal(fresh.elements.get('atlas-title-english').textContent,'China','First visits open directly into the map');
+assert.equal(fresh.elements.get('atlas-title-english').textContent,'Boundary Atlas');
 fresh.location.hash='#korea';fresh.listeners.hashchange();assert.equal(fresh.entry.current,'korea','A country can be chosen while map imports are still loading');
 fresh.entry.ready();
 fresh.context.window.AtlasDev.enabled=true;
@@ -47,14 +53,14 @@ for(const country of ['brazil','uruguay']){
  normal.entry.remember(country);assert.equal(normal.entry.current,country);
 }
 const html=fs.readFileSync('dist/index.html','utf8');assert(html.indexOf('src="atlas-entry.js"')<html.indexOf('rel="stylesheet"'),'Select the theme before the first styled paint');assert(!html.includes('moving-dot'));assert(!html.includes('country-nav'));assert(!html.includes('country-welcome'));assert(!html.includes('country-open'));// The country name opens the country menu (country-menu.js), a button inside the heading.
-assert(/<h1><button id="country-switch"[^>]*aria-haspopup="menu"[^>]*aria-controls="country-menu"/.test(html),'The country name is the country menu button');assert(html.includes('<div id="country-menu" class="country-menu" role="menu"'));
+assert(/<h1><button id="country-switch"[^>]*aria-haspopup="dialog"[^>]*aria-controls="country-menu"/.test(html),'The country name opens the searchable directory');assert(html.includes('<div id="country-menu" class="country-menu" role="dialog"'));assert(html.includes('id="country-results" role="menu"'));
 assert(!fs.readFileSync('dist/south-america-regional.mjs','utf8').includes('continent-flight'),'No continent flight buttons are created');
 const symbolContext=withRegistry({window:{}});vm.runInContext(fs.readFileSync('dist/country-symbols.js','utf8'),symbolContext);
 const symbols=symbolContext.window.AtlasSymbols;
 const a=symbols.markup('mongolia'),b=symbols.markup('mongolia');assert.notEqual(a.match(/id="([^"]+)/)[1],b.match(/id="([^"]+)/)[1],'Repeated Soyombos use separate masks');
 assert.equal((a.match(/class="symbol-rotor"/g)||[]).length,1,'Only the inner symbol rotates');
 assert(fs.readFileSync('dist/country-symbols.css','utf8').includes('prefers-reduced-motion:reduce'));
-console.log('Country entry: equal routes, explicit-link priority, remembered visits, direct map first visit, legacy place links, unavailable storage, early themes and isolated symbol animations passed.');
+console.log('Country entry: start screen, explicit-link priority, remembered visits, legacy place links, unavailable storage, early themes and isolated symbol animations passed.');
 
 assert(symbols.markup('japan').includes('japan-chrysanthemum.png'));
 const sun=symbols.markup('philippines');assert.equal((sun.match(/data-sun-ray=/g)||[]).length,8,'Philippine sun has eight ray groups');assert.equal((sun.match(/class="symbol-rotor"/g)||[]).length,1);assert(sun.includes('#fcd116'));assert(!sun.includes('M50 10V90'));

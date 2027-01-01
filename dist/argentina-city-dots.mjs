@@ -29,13 +29,14 @@ export function createCityDots(map,host){
  function hit(point){
   if(!visible()||!map.getLayer(layer))return;
   // A larger hit area leaves the visible dot small, including on touchscreens.
-  const hits=map.queryRenderedFeatures([[point.x-8,point.y-8],[point.x+8,point.y+8]],{layers});
+  const x=point.x??point[0],y=point.y??point[1];
+  const hits=map.queryRenderedFeatures([[x-8,y-8],[x+8,y+8]],{layers});
   let closest,distance=Infinity;
-  for(const feature of hits){const r=index.get(feature.properties.id);if(!r)continue;const p=map.project(r.point),d=(p.x-point.x)**2+(p.y-point.y)**2;if(d<distance){distance=d;closest=r;}}
+  for(const feature of hits){const r=index.get(feature.properties.id);if(!r)continue;const p=map.project(r.point),d=(p.x-x)**2+(p.y-y)**2;if(d<distance){distance=d;closest=r;}}
   return closest;
  }
  function clearHover(){if(!hovered)return;const canvas=map.getCanvas?.();if(canvas){canvas.style.cursor='';canvas.title='';}hovered=false;}
  onMapHover(map,e=>{const r=hit(e.point),canvas=map.getCanvas?.();if(r&&canvas){canvas.style.cursor='pointer';canvas.title=r.en;hovered=true;}else clearHover();});
  function clear(){clearHover();for(const id of layers)if(map.getLayer(id))map.removeLayer(id);if(map.getSource(source))map.removeSource(source);points=[];layers=[];index.clear();}
- return{install,sync,hit,clear,labels};
+ return{install,sync,hit,clear,labels,source};
 }

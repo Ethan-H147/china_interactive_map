@@ -40,7 +40,7 @@ export async function addJapanPortal(map,host){
  cards:`<div id="j-selection-meta" class="country-card-anchor" hidden></div><section id="j-population" class="population"><h3>Population</h3><p id="j-population-total" class="population-total"></p><p id="j-population-scope" class="population-scope"></p><p id="j-population-period" class="population-period"></p><a id="j-population-source" target="_blank" rel="noopener">Population source</a></section><p id="j-boundary-note" class="coverage-note" hidden></p><section id="j-capital-card" hidden><h3>Capital</h3><p id="j-capital"></p></section>`,
  subdivisions:`<details id="j-subdivisions" hidden><summary id="j-subdivision-summary">Municipalities</summary><label class="sr-only" for="j-child-filter">Filter local places</label><input id="j-child-filter" type="search" placeholder="Filter local places"><div id="j-children"></div><button id="j-children-more" class="quiet-button" hidden>Show more</button></details>`,
  actions:`<button id="j-compare-place" type="button" class="quiet-button">Compare this region</button>`,
- footer:`<button id="j-compare-open" type="button">Compare regions</button><a href="data/japan-local-source.json" target="_blank" rel="noopener">Sources & coverage</a>`,
+ footer:`<a href="data/japan-local-source.json" target="_blank" rel="noopener">Sources &amp; coverage</a><button id="j-compare-open" type="button">Compare regions</button>`,
  extraPanels:``,
  afterPanels:`<p id="j-detail-status" role="status" hidden></p><button id="j-retry" class="quiet-button" hidden>Retry boundaries</button>`
 });

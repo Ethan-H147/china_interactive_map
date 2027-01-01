@@ -7,6 +7,9 @@ import {setHistoricalCoastCoverage} from './historical-coast-detail.mjs';
 // The immutable historical scene replaces the existing first-level source
 // and four layers in place. Dates change paint only; the tile source stays put.
 export function createHistoricalVectorRenderer(map,{country,base,scene,selectionColors=country==='russia'?russiaHistoricalSelectionColors:{}}){
+ // The empire uses alternative extents on the same land in different
+ // periods. Inactive extents must leave the active territory visible.
+ const alternateExtents=country==='united-kingdom';
  const key=country+'-first',sources=[key,key+'-edges',key+'-outlines'];
  const ids={fill:key+'-fill',lines:key+'-lines',selected:key+'-selected',selectedFill:key+'-selection-fill'};
  const layers=new Set(Object.values(ids)),registry=globalThis.AtlasCountries.countries;
@@ -17,7 +20,8 @@ export function createHistoricalVectorRenderer(map,{country,base,scene,selection
  const url=new URL(base+'history/tiles/scene.bin',document.baseURI).href;
  let data,loading,controller,generation=0,original,current,selected='',committed=false,labelFrame=0;
  const labels=new Map(),picks=new Map(),frames=new Map();
- let outlinedConfig;
+ let outlinedConfig,drawable,interior,shades,strokes,background,loadedFaces;
+ const palette=new Map();
  const locationKey=({lng,lat})=>(((lng+180)%360+360)%360-180).toFixed(7)+','+lat.toFixed(7);
  const identity=u=>u&&(u.selectionGroup||u.id||u.key||u.version||u.state);
  const shade=color=>{const rgb=/^#[a-f\d]{6}$/i.test(color)&&[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));return rgb?'#'+rgb.map(v=>Math.round(v*.72+255*.28).toString(16).padStart(2,'0')).join(''):color;};
@@ -27,20 +31,38 @@ export function createHistoricalVectorRenderer(map,{country,base,scene,selection
  // tables also contain cells dissolved into their canonical neighbors.
  function frame(config){
   let value=frames.get(config);if(value){frames.delete(config);frames.set(config,value);return value;}
-  const units=new Map(),groups=new Map(),ids=data.renderFaces||Array.from({length:config.face.length},(_,id)=>id);
-  for(const id of ids){const index=config.face[id],u=config.units[index];if(!u)continue;
-   if(!units.has(index))units.set(index,[]);units.get(index).push(id);
+  const groups=new Map();
+  for(const id of drawable){const index=config.face[id],u=config.units[index];if(!u)continue;
    const key=identity(u);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(id);
   }
-  const owner=field=>units.size?['match',['get',field],...[...units].flatMap(([index,faces])=>[faces,index]),-1]:-1;
-  value={units,groups,...(data.renderFaces?{left:owner('l'),right:owner('r')}:{})};frames.set(config,value);if(frames.size>4)frames.delete(frames.keys().next().value);return value;
+  value={groups,hover:new Map()};frames.set(config,value);if(frames.size>4)frames.delete(frames.keys().next().value);return value;
+ }
+ // Large claims can contain thousands of islands. Hover only lasts until
+ // movement starts, so IDs in unloaded tiles never need hover state.
+ function forgetTiles(event){
+  if(event?.sourceId&&event.sourceId!==key)return;
+  loadedFaces=null;for(const value of frames.values())value.hover.clear();
+ }
+ function hoverIds(config,picked){
+  const {groups,hover}=frame(config),group=identity(picked),all=groups.get(group)||[];
+  if(all.length<256||!map.isSourceLoaded(key))return all;
+  if(!hover.has(group)){
+   loadedFaces??=new Set(map.querySourceFeatures(key,{sourceLayer:'faces'}).map(f=>f.id));
+   hover.set(group,all.filter(id=>loadedFaces.has(id)));
+  }
+  return hover.get(group);
  }
 
  function load(){
   if(loading)return loading;const token=generation;controller=new AbortController();const signal=controller.signal;
   const task=(async()=>{const value=await decodeData(await fetchBytes(url,{signal}),{signal});if(token!==generation)throw new DOMException('History closed','AbortError');
    if(value.version!==1||value.tiles.version!==1)throw Error('Unsupported Historical scene');
-   data=value;data.hostFaces=new Map();for(const [location,face]of Object.entries(data.labels)){const [lng,lat]=location.split(',').map(Number);labels.set(locationKey({lng,lat}),face);}return data;
+   data=value;data.hostFaces=new Map();
+   // Some archives key their dated units by name-independent source key.
+   for(const config of data.configs)for(const u of config.units)u.id??=u.key;
+   drawable=data.renderFaces||Array.from({length:data.faceCount},(_,id)=>id);
+   interior=data.edges.filter(([,l,r,coast,selectionOnly])=>r>=0&&!coast&&!selectionOnly&&l!==r);
+   for(const [location,face]of Object.entries(data.labels)){const [lng,lat]=location.split(',').map(Number);labels.set(locationKey({lng,lat}),face);}return data;
   })().catch(error=>{if(loading===task)loading=null;throw error;});loading=task;return loading;
  }
  function save(){
@@ -58,12 +80,20 @@ export function createHistoricalVectorRenderer(map,{country,base,scene,selection
    const atlas={...(layer.metadata?.atlas||{}),...(selection?{role:'selection',preserveSelectionOpacity:true,stableSelectionFill:false,selection:false,selectionDraw:false,visibleStates:null}:{}),historicalSnapshot:true};
    const paint={...layer.paint};
    if(face){paint['fill-antialias']=false;paint['fill-opacity']=layer.id===ids.fill?1:0;}
-   else paint['line-opacity']=0;
+   else paint['line-opacity']=selection?0:['case',['boolean',['feature-state','frontier'],false],.85,0];
    const {filter,...definition}=layer;
-   map.addLayer({...definition,source:key,'source-layer':face?'faces':'edges',metadata:{...layer.metadata,atlas},layout:{...layer.layout,visibility:'visible'},paint});
+   const layout={...layer.layout,visibility:'visible'};
+   // Coastal masks also contain the holes of lakes and islands from a
+   // coarser backdrop. Exact land wins, including during selection.
+   // Channel masks follow the exact bank and exclude islands. Draw them
+   // above neutral land where tile clipping can close a hole at the edge.
+   if(face&&alternateExtents)layout['fill-sort-key']=['case',
+    ['has','channel'],2,['has','water'],0,['has','neutral'],1,3];
+   map.addLayer({...definition,source:key,'source-layer':face?'faces':'edges',metadata:{...layer.metadata,atlas},layout,paint});
    scene?.setLayerWarming(layer.id,true);
   }
   map.on('sourcedata',reveal);map.on('render',reveal);reveal();
+  map.on('movestart',forgetTiles);map.on('sourcedata',forgetTiles);
   if(country!=='russia')map.on('sourcedata',refreshLabels);
   if(data.coasts?.length)setHistoricalCoastCoverage(map,data.coasts);
  }
@@ -80,35 +110,77 @@ export function createHistoricalVectorRenderer(map,{country,base,scene,selection
   if(event.sourceId!==key||!original||!committed||labelFrame||!map.isSourceLoaded(key))return;
   labelFrame=requestAnimationFrame(()=>{labelFrame=0;if(original&&current)map.fire('atlashistoryready',{country});});
  }
- function draw(config,colorOf){
-  current=config;save();
-  const colors=new Map();
-  const background=map.getPaintProperty('background','background-color');
-  const rgb=/^#[a-f\d]{6}$/i.test(background)?'rgb('+[1,3,5].map(i=>parseInt(background.slice(i,i+2),16)).join(',')+')':background;
-  const water=paint=>['case',['==',['get','water'],true],rgb,paint];
-  for(const [index,faces]of frame(config).units){const color=colorOf(config.units[index]);if(!colors.has(color))colors.set(color,[]);colors.get(color).push(...faces);}
-  map.setPaintProperty(ids.fill,'fill-color',water(colors.size?['match',['get','id'],...[...colors].flatMap(([color,faces])=>[faces,color]),mapPalette.country]:mapPalette.country));
-  map.setPaintProperty(ids.selectedFill,'fill-color',water(colors.size?['match',['get','id'],...[...colors].flatMap(([color,faces])=>[faces,selectionColors[color]||shade(color)]),mapPalette.country]:mapPalette.country));
-  const state=frame(config),visible=data.renderFaces?['all',['>=',['number',['get','r'],-1],0],['!',['boolean',['get','coast'],false]],['!',['boolean',['get','selectionOnly'],false]],['!=',state.left,state.right]]:subset(data.edges.filter(([,l,r,coast,selectionOnly])=>!coast&&!selectionOnly&&r>=0&&config.face[l]!==config.face[r]&&(config.face[l]>=0||config.face[r]>=0)).map(([id])=>id));
-  map.setPaintProperty(ids.lines,'line-opacity',['case',visible,.85,0]);
-  syncControls();
+ // A changed data-driven paint expression causes MapLibre to rebuild tile
+ // buckets. Keep the style stable and change only cells and edges that differ.
+ function draw(config,colorOf,colorsByKind){
+  const previous=current;current=config;save();
+  const oldSize=palette.size,water=map.getPaintProperty('background','background-color');
+  // Include later dates' colors on entry. Introducing a new division type
+  // while scrubbing should not invalidate every visible tile.
+  if(!oldSize&&colorsByKind)for(const color of Object.values(colorsByKind)){
+   if(color&&!palette.has(color))palette.set(color,palette.size+1);
+  }
+  const colors=config.units.map(u=>{
+   const color=colorOf(u);
+   if(!palette.has(color))palette.set(color,palette.size+1);
+   return palette.get(color);
+  });
+  if(oldSize!==palette.size||background!==water){
+   background=water;
+   const rgb=/^#[a-f\d]{6}$/i.test(water)?'rgb('+[1,3,5].map(i=>parseInt(water.slice(i,i+2),16)).join(',')+')':water;
+   const fallback=data.baseLand?.length?['case',subset(data.baseLand),mapPalette.country,'rgba(0,0,0,0)']:
+    data.interiorOnly||alternateExtents?'rgba(0,0,0,0)':mapPalette.country;
+   for(const id of [ids.fill,ids.selectedFill]){
+    const pairs=[...palette].flatMap(([color,value])=>[value,id===ids.fill?color:selectionColors[color]||shade(color)]);
+    map.setPaintProperty(id,'fill-color',['case',['==',['get','water'],true],rgb,
+     ...(alternateExtents?[['has','neutral'],mapPalette.country]:[]),
+     ['match',['number',['feature-state','shade'],0],...pairs,fallback]]);
+   }
+  }
+  shades??=new Uint16Array(data.faceCount);
+  for(const id of drawable){
+   const value=colors[config.face[id]]||0;
+   if(shades[id]===value)continue;
+   shades[id]=value;map.setFeatureState({source:key,sourceLayer:'faces',id},{shade:value});
+  }
+  if(previous===config)return;
+  if(alternateExtents)picks.clear();
+  strokes??=new Uint8Array(interior.length);
+  for(let i=0;i<interior.length;i++){
+   const [id,l,r]=interior[i],a=config.face[l],b=config.face[r];
+   const visible=+(a!==b&&(data.interiorOnly?a>=0&&b>=0:a>=0||b>=0));
+   if(strokes[i]===visible)continue;
+   strokes[i]=visible;map.setFeatureState({source:key,sourceLayer:'edges',id},{frontier:!!visible});
+  }
  }
  function outline(config,picked){
-  if(!original)return;const next=identity(picked)||'';if(outlinedConfig===config&&selected===next)return;selected=next;outlinedConfig=config;
+  if(!original)return;
+  const next=identity(picked)||'';
+  if(selected===next&&outlinedConfig&&(outlinedConfig===config||!next))return;
+  const previous=outlinedConfig&&selected?frame(outlinedConfig).groups.get(selected):null;
+  selected=next;outlinedConfig=config;
   const wanted=selected?frame(config).groups.get(selected)||[]:[];
+  if(previous?.length===wanted.length&&wanted.every((id,i)=>previous[i]===id))return;
   // Shared edges already carry both adjacent face IDs. Test their ownership
   // directly rather than sending hundreds of thousands of edge IDs to paint.
-  const boundary=!selected?['literal',false]:data.renderFaces?['!=',subset(wanted,'l'),subset(wanted,'r')]:subset(data.edges.filter(([,l,r])=>(identity(unit(config,l))===selected)!==(r>=0&&identity(unit(config,r))===selected)).map(([id])=>id));
-  map.setPaintProperty(ids.selectedFill,'fill-opacity',['case',['==',['get','water'],true],1,subset(wanted),1,0]);
+  const boundary=!selected?['literal',false]:['!=',subset(wanted,'l'),subset(wanted,'r')];
+  map.setPaintProperty(ids.selectedFill,'fill-opacity',['case',['==',['get','water'],true],alternateExtents?0:1,subset(wanted),1,0]);
   map.setPaintProperty(ids.selected,'line-opacity',['case',boundary,1,0]);
  }
  function syncControls({borders=true}={}){
   if(!original)return;
-  for(const id of layers)map.setLayoutProperty(id,'visibility',id===ids.lines&&!borders?'none':'visible');
-  if(map.getLayer(country+'-international'))map.setLayoutProperty(country+'-international','visibility','none');
+  for(const id of layers){
+   const value=id===ids.lines&&!borders?'none':'visible';
+   if(map.getLayoutProperty(id,'visibility')!==value)map.setLayoutProperty(id,'visibility',value);
+  }
+  if(map.getLayer(country+'-international')&&map.getLayoutProperty(country+'-international','visibility')!=='none')map.setLayoutProperty(country+'-international','visibility','none');
  }
  function at(location,config,accept=true){
-  const cacheKey=locationKey(location),cached=labels.get(cacheKey)??picks.get(cacheKey);if(cached!==undefined)return !accept||unit(config,cached)?cached:null;
+  const cacheKey=locationKey(location),cached=picks.get(cacheKey)??labels.get(cacheKey);
+  if(cached!==undefined){
+   if(!accept||unit(config,cached))return cached;
+   if(!alternateExtents)return null;
+  }
   if(!original)return null;
   const transform=map.transform||map._camera?.transform;if(transform?.isLocationOccluded?.(location))return null;
   const point=map.project(location),canvas=map.getCanvas();if(point.x<0||point.y<0||point.x>canvas.clientWidth||point.y>canvas.clientHeight)return null;
@@ -118,6 +190,7 @@ export function createHistoricalVectorRenderer(map,{country,base,scene,selection
  function remove(){
   if(!original)return;
   map.off('sourcedata',reveal);map.off('render',reveal);scene?.hoverPlace?.(null);
+  map.off('movestart',forgetTiles);map.off('sourcedata',forgetTiles);forgetTiles();
   map.off('sourcedata',refreshLabels);cancelAnimationFrame(labelFrame);labelFrame=0;
   const saved=original;original=null;committed=false;
   for(const id of layers)if(map.getLayer(id))map.removeLayer(id);
@@ -126,18 +199,20 @@ export function createHistoricalVectorRenderer(map,{country,base,scene,selection
   for(const layer of saved.layers)map.addLayer(layer);
   if(map.getLayer(country+'-international'))map.setLayoutProperty(country+'-international','visibility',saved.international);
   if(data.coasts?.length)setHistoricalCoastCoverage(map,null);
-  current=outlinedConfig=null;selected='';frames.clear();scene?.setSnapshot(null);
+  current=outlinedConfig=null;selected='';frames.clear();palette.clear();shades=strokes=background=undefined;scene?.setSnapshot(null);
  }
  return {layers,load,prepare(){if(!data)throw Error('Historical scene is unavailable');},draw,outline,remove,syncControls,
   get data(){return data;},unit,
-  // The US partition already contains every modern state boundary. Its final
-  // ownership table identifies the province beneath a foreign or territorial
-  // historical cell, without loading a second geometry source for picking.
-  hostPlace(face){const final=data.configs[data.years[Math.max(...Object.keys(data.years).map(Number))].config];return unit(final,face)?.state||null;},
   coversLabel(center){return at({lng:center[0],lat:center[1]},current,false)!==null;},
-  hoverIds(config,picked){return frame(config).groups.get(identity(picked))||[];},
-  find(config,id){const picked=config.units.find(u=>u.id===id);if(!picked)return null;const face=labels.get(locationKey({lng:picked.label[0],lat:picked.label[1]}))??config.face.findIndex((_,i)=>unit(config,i)?.id===id);return {unit:picked,face};},
+  hoverIds,
+  find(config,id){
+   const index=config.units.findIndex(u=>u.id===id);if(index<0)return null;
+   const picked=config.units[index],label=labels.get(locationKey({lng:picked.label[0],lat:picked.label[1]}));
+   // Labels can lie offshore or over a different owner in another year.
+   const face=unit(config,label)===picked?label:config.face.indexOf(index);
+   return face<0?null:{unit:picked,face};
+  },
   pick(point,config=current){return at(map.unproject(point),config);},pickLocation(location,config=current){return at(location,config);},
-  dispose(){remove();generation++;controller?.abort();controller=loading=data=null;picks.clear();labels.clear();frames.clear();}
+  dispose(){remove();generation++;controller?.abort();controller=loading=data=drawable=interior=null;picks.clear();labels.clear();frames.clear();}
  };
 }

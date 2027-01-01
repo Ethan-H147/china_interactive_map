@@ -4,7 +4,7 @@ import {usMiscQuizzes} from './us-misc-definitions.mjs';
 import {usSportsQuizForScope} from './us-sports-definitions.mjs';
 import {mountQuizTrophies} from './quiz-trophies.mjs';
 import {mountMedalCabinet} from './medal-cabinet.mjs';
-import {collectiblesRevealed} from './settings.mjs';
+import {collectiblesRevealed,renderSyncStatus} from './settings.mjs';
 import {quizRecords} from './quiz-records.mjs';
 import {quizTime,quizModeLabels} from './quiz-records-core.mjs';
 import {medalMarkup,highestMedal,perfectLevels,lockedMedalMarkup} from './quiz-medals.mjs';
@@ -17,7 +17,7 @@ const fold=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocale
 const icons={find:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>',name:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="7" cy="9" r=".7" fill="currentColor" stroke="none"/><circle cx="12" cy="9" r=".7" fill="currentColor" stroke="none"/><circle cx="17" cy="9" r=".7" fill="currentColor" stroke="none"/><circle cx="7" cy="12" r=".7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r=".7" fill="currentColor" stroke="none"/><circle cx="17" cy="12" r=".7" fill="currentColor" stroke="none"/><path d="M8 15h8"/>',identify:'<path d="M3 5h13l5 7-5 7H3z"/><circle cx="17" cy="12" r="1"/>'};
 export function mountQuizDashboard(container,{play}){
  container.className='quiz-dashboard';
- container.innerHTML=`<div class="quiz-dashboard-heading"><h3>Your quiz record</h3><span data-record-status role="status"></span></div><div class="quiz-stat-grid" aria-label="Quiz totals"></div>
+ container.innerHTML=`<div class="quiz-dashboard-heading"><h3>Your quiz record</h3><span class="sync-status" data-record-status role="status"></span></div><div class="quiz-stat-grid" aria-label="Quiz totals"></div>
  <nav class="quiz-view-tabs" aria-label="Quiz dashboard"><button type="button" data-quiz-view="countries" aria-pressed="true">Countries</button><button type="button" data-quiz-view="history" aria-pressed="false">Recent rounds<span data-history-count hidden></span></button><button type="button" data-quiz-view="collection" aria-pressed="false">Collection<span data-collection-count hidden></span></button></nav>
  <section data-quiz-resumes hidden aria-labelledby="quiz-resumes-title"><h3 id="quiz-resumes-title">Continue your quiz</h3><p data-resume-status role="status" hidden></p><div class="quiz-resume-list"></div></section>
  <section data-country-library aria-labelledby="quiz-library-title"><div class="quiz-library-heading"><h3 id="quiz-library-title">Choose a country</h3><span data-country-count></span></div><div class="quiz-country-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><label class="sr-only" for="quiz-country-search">Search countries</label><input id="quiz-country-search" type="search" placeholder="Search countries" autocomplete="off" spellcheck="false"><button type="button" data-clear-country aria-label="Clear country search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="quiz-pin-status" data-pin-status role="status" hidden></p><div class="quiz-country-grid" aria-label="Country quizzes"></div><p class="quiz-country-empty" role="status" hidden>No countries found. Try another name.</p></section>
@@ -87,7 +87,10 @@ export function mountQuizDashboard(container,{play}){
   const pinStatus=$('[data-pin-status]');pinStatus.hidden=!pins.length&&pinsStored;pinStatus.textContent=pinsStored?pins.length+' / 5 pinned'+(pins.length===5?' — unpin a country to pin another.':''):'Pins apply to this tab; device storage is unavailable.';
   $('[data-country-count]').textContent=shown+' '+(shown===1?'country':'countries');$('.quiz-country-empty').hidden=shown>0;$('[data-clear-country]').hidden=!search.value;
   const grid=$('.quiz-stat-grid');grid.replaceChildren();for(const [label,value]of [['Rounds',s.rounds],['Accuracy',s.total?Math.round(s.correct/s.total*100)+'%':'—'],['Perfect rounds',s.perfect],['Countries',s.countries]]){const card=make('div',undefined,'quiz-stat');card.append(make('strong',String(value)),make('span',label));grid.append(card);}
-  const status=$('[data-record-status]');status.textContent=!user?'Saved on this device':({synced:'Synced to your account',saving:'Syncing…',offline:'Saved on this device · sync will retry',signin:'Sign in again to sync',storage:'Device storage is full'})[quizRecords.status]||'Syncing…';status.dataset.state=quizRecords.status;if(quizRecords.status==='offline'&&quizRecords.error)status.textContent+=' · '+quizRecords.error;
+  const status=$('[data-record-status]'),state=quizRecords.status;
+  const warning={offline:'Saved locally. Sync will retry.',signin:'Sign in again to sync',storage:'Device storage is full'};
+  renderSyncStatus(status,state,warning[state]);
+  status.title=state==='offline'?quizRecords.error:'';
   if(detail){
    const pin=$('[data-pin-country]'),pinned=pins.includes(country);pin.dataset.pinCountry=country;pin.setAttribute('aria-pressed',String(pinned));pin.setAttribute('aria-label',(pinned?'Unpin ':'Pin ')+definition.en);pin.disabled=!pinned&&pins.length>=5;pin.title=pin.disabled?'Unpin a country first (5 maximum)':(pinned?'Unpin ':'Pin ')+definition.en;
    const hero=$('.quiz-country-hero');hero.style.setProperty('--quiz-country-tint',definition.background);

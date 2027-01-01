@@ -69,6 +69,16 @@ assert.doesNotThrow(()=>listeners.get('change')({target:null}),'Non-element chan
 add('brazil-first-fill');add('russia-portal-fill');await colors.setCountry('brazil');
 assert(!pending.has('brazil'),'The default view needs no regional metrics');
 const start=colors.setMetric('gdp');pending.get('brazil')(datasets.brazil);await start;const expression=layers.get('brazil-first-fill').paint['fill-color'];assert(Array.isArray(expression));assert.equal(layers.get('russia-portal-fill').paint['fill-color'],'#fff');
+const hovered=datasets.brazil.records.find(r=>r.level===1&&r.metrics.gdp);
+const valueBox=shell.children[0].children.find(n=>n.className==='region-color-value');
+const hoverPaintCount=paints.length;
+colors.hoverAt([17,24],{id:hovered.id});
+assert.equal(valueBox.children[0].textContent,hovered.name,'Use the overview hit without repeating the spatial query');
+const valueNode=valueBox.children[1];
+colors.hoverAt([18,24],{id:hovered.id});
+assert.equal(valueBox.children[1],valueNode,'Same-region motion reuses the legend');
+assert.equal(paints.length,hoverPaintCount,'Pointer motion leaves the paint unchanged');
+colors.hoverAt(null);assert.equal(valueBox.children.length,0);
 const before=paints.length;colors.sync();assert.equal(paints.length,before,'Style-data feedback settles without repaint loops');
 fakeMap.setPaintProperty('brazil-first-fill','fill-opacity',.25);colors.sync();assert.equal(layers.get('brazil-first-fill').paint['fill-opacity'],.25,'Satellite opacity is preserved');
 colors.setMetric('none');assert.equal(layers.get('brazil-first-fill').paint['fill-color'],'#fff');assert.equal(layers.get('brazil-first-fill').paint['fill-opacity'],.25);
@@ -98,7 +108,19 @@ assert.equal(colorLayerProfile({id:'city-district-fill',type:'fill'},'china').pa
 
 const opening=colors.setCountry('south-africa','population');assert.equal(colors.getMetric(),'population','Loading must preserve the requested measure');pending.get('south-africa')(datasets['south-africa']);await opening;
 add('south-africa-first-fill');add('south-africa-second-fill');add('south-africa-third-fill');
-const evaluate=(expression,p)=>{if(!Array.isArray(expression))return expression;const [op,...args]=expression;if(op==='get')return p[args[0]];if(op==='to-string')return String(evaluate(args[0],p));if(op==='coalesce')return args.map(x=>evaluate(x,p)).find(x=>x!==undefined&&x!==null);if(op==='match'){const value=evaluate(args[0],p);for(let i=1;i<args.length-1;i+=2)if(args[i]===value)return evaluate(args[i+1],p);return evaluate(args.at(-1),p);}if(op==='case')return evaluate(args.at(-1),p);throw Error(op);};
+const evaluate=(expression,p)=>{if(!Array.isArray(expression))return expression;const [op,...args]=expression;if(op==='get')return p[args[0]];if(op==='to-string')return String(evaluate(args[0],p));if(op==='coalesce')return args.map(x=>evaluate(x,p)).find(x=>x!==undefined&&x!==null);if(op==='match'){const value=evaluate(args[0],p);for(let i=1;i<args.length-1;i+=2)if(Array.isArray(args[i])?args[i].includes(value):args[i]===value)return evaluate(args[i+1],p);return evaluate(args.at(-1),p);}if(op==='case')return evaluate(args.at(-1),p);throw Error(op);};
+const france=datasets.france,frenchGDP=metricScale(france,'gdp',1);
+const regionPaint=shadeExpression(france,frenchGDP,{level:1,id:'id',parent:'parent'});
+assert(JSON.stringify(regionPaint).length<1500,'Regional GDP does not include thousands of communes');
+assert(regionPaint.length<=3+2*shadePalette.length,'One match output per shade');
+for(const r of frenchGDP.records)assert.equal(evaluate(regionPaint,{id:r.id}),frenchGDP.color(frenchGDP.metric(r)?.value));
+const localPopulation=metricScale(france,'population',3);
+const chunk=new Map([['FR-C-01001','FR-D-01'],['FR-C-01002','FR-D-01']]);
+for(const scale of [localPopulation,frenchGDP]){
+ const paint=shadeExpression(france,scale,{level:3,id:'id',parent:'parent'},chunk);
+ assert(JSON.stringify(paint).length<500,'Lazy detail lookup only contains loaded IDs');
+ for(const [id,parent] of chunk)assert.equal(evaluate(paint,{id,parent}),scale.color(scale.metric(scale.resolve(id,parent))?.value));
+}
 while(frames.length)frames.shift()();level=2;levelChanged();assert(frames.length,'ARIA level changes schedule a refresh without a map-style event');while(frames.length)frames.shift()();const districtExpression=layers.get('south-africa-second-fill').paint['fill-color'];const districts=metricScale(datasets['south-africa'],'population',2);
 for(const r of districts.records)assert.equal(evaluate(districtExpression,{id:r.id,parent:r.parent}),districts.color(r.metrics.population.value),'District paint uses its own metric and scale');
 assert.equal(layers.get('south-africa-second-fill').paint['fill-opacity'],1,'Finer colors are visible, not 1% overlays');

@@ -130,7 +130,7 @@ let atlasesReady=false,finishAtlases;const atlasesSetup=new Promise(resolve=>fin
 let normalProvinceColors,atlasMode='china',southernAfrica,europe,capitalDisplay,waterDisplay,satelliteDisplay,placeTools;
 const regionByCode=new Map();
 const homeBounds=[[73,17.3],[135.5,54]];
-const overview=window.AtlasLabels.createHoverOverview(map,{highlight:place=>mapScene.hoverPlace(place),blocked:()=>cameraBusy||countrySwitching||!allReady||quiz.active,resolve:(point,id)=>{if(atlasMode!=='china')return currentAtlas()?.hoverAt?.(point,id);if(historyActive())return id?null:chinaHistory.hoverAt(point);const region=id?(regionByCode.get(Number(id))||regionByCode.get(id)):pickedRegion(point);if(!region)return;const p=region.feature.properties;return {id:p.adcode,en:englishName(p),local:p.name,kind:kind(p)};}});
+const overview=window.AtlasLabels.createHoverOverview(map,{onHover:window.AtlasRegionColorController.hoverAt,highlight:place=>mapScene.hoverPlace(place),blocked:()=>cameraBusy||countrySwitching||!allReady||quiz.active,resolve:(point,id)=>{if(atlasMode!=='china')return currentAtlas()?.hoverAt?.(point,id);if(historyActive())return id?null:chinaHistory.hoverAt(point);const region=id?(regionByCode.get(Number(id))||regionByCode.get(id)):pickedRegion(point);if(!region)return;const p=region.feature.properties;return {id:p.adcode,en:englishName(p),local:p.name,kind:kind(p)};}});
 // Historical snapshot (china-history.mjs), loaded when the header button is first pressed.
 let chinaHistory=null,chinaHistoryLoading=null;
 const historyActive=()=>atlasMode==='china'&&!!chinaHistory?.active;
@@ -166,7 +166,7 @@ function renderRegionNames(p){
     const row=document.createElement('div');row.className='regional-name';
     const caption=document.createElement('span');caption.className='name-caption';caption.textContent=n.language;
     const text=document.createElement('p');text.className='regional-text';text.lang=n.lang;text.dir=n.dir;text.dataset.vertical=String(n.vertical);text.textContent=n.text;
-    row.append(caption,text);container.append(row);
+    caption.lang='en';row.append(caption,text);container.append(row);
   }
   window.AtlasChinaPage.setChinaPronunciation(p);
 }
@@ -306,11 +306,16 @@ function renderChildren(code){
   }
 }
 function renderDivisionNote(layer){
-  const p=layer.feature.properties,note=$('division-note');note.replaceChildren();note.hidden=true;
+  const p=layer.feature.properties,container=$('division-note');container.replaceChildren();
+  let note=container;
   const data=xinjiangAdministration;
   function paragraph(text){const el=document.createElement('p');el.textContent=text;note.append(el);return el;}
   function source(label,url){const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener';note.append(a);}
   if(p.adcode===650000){
+    note=document.createElement('details');
+    const summary=document.createElement('summary');
+    summary.textContent='Administration and coverage';
+    note.append(summary);container.append(note);
     paragraph('Xinjiang’s prefecture-level areas and XPCC (Bingtuan) cities follow different administrative arrangements. XPCC cities are county-level cities directly under Xinjiang; their governments share administration with XPCC divisions (师市合一).');
     source('XPCC administration',data.sources.xpcc);
     paragraph('Ili also administers Tacheng and Altay. Their territories are shown separately on this map.');
@@ -339,7 +344,7 @@ function renderDivisionNote(layer){
     paragraph(`${englishName(p)} is administered by Ili Kazakh Autonomous Prefecture (伊犁哈萨克自治州). It has a separate polygon in the boundary dataset.`);
     source('Ili’s administrative structure',data.sources.ili);
   }
-  note.hidden=!note.childElementCount;
+  container.hidden=!container.childElementCount;
 }
 function selectRegion(layer,parentCode,shouldFit=true,camera={}){
   if(!allReady||quiz.active)return Promise.resolve(false);

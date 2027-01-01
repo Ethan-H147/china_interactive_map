@@ -49,7 +49,7 @@ const app=fs.readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
 const elements=new Map();
 function element(){return {hidden:false,textContent:'',children:[],dataset:{},classList:{toggle(){}},replaceChildren(){this.children=[];},append(...children){this.children.push(...children);}};}
 const $=id=>{if(!elements.has(id))elements.set(id,element());return elements.get(id);};
-const context=vm.createContext({$,regionNames:names,english:{},document:{createElement:element}});
+const context=vm.createContext({$,regionNames:names,english:{},document:{createElement:element},window:{AtlasChinaPage:{setChinaPronunciation(){}}}});
 vm.runInContext(app.slice(app.indexOf('const english='),app.indexOf('const reducedMotion=')),context);
 vm.runInContext(app.slice(app.indexOf('function englishName('),app.indexOf('function isPrefectureLevel(')),context);
 for(const f of features){
@@ -59,5 +59,10 @@ for(const f of features){
   assert.equal($('selection-chinese').textContent,f.properties.name);
   assert.equal($('selection-regional').hidden,names[f.properties.adcode].regional.length===0);
   assert.equal($('selection-regional').children.length,names[f.properties.adcode].regional.length);
+  $('selection-regional').children.forEach(({children:[caption,name]},i)=>{
+   const source=names[f.properties.adcode].regional[i];
+   assert.equal(name.textContent,source.text);
+   assert.equal(caption.textContent,source.language);
+  });
 }
 console.log(JSON.stringify({regions:features.length,languageCounts,selectionNamesVerified:features.length}));

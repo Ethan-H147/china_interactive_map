@@ -82,7 +82,7 @@ assert.deepEqual(administration.iliPrefectures,[654200,654300]);
 assert.deepEqual(administration.missingCities.map(c=>c.en),['Caohu']);
 for(const city of administration.missingCities){assert(!xinjiang.some(f=>f.properties.name===city.zh));assert(city.source.startsWith('https://www.xinjiang.gov.cn/'));}
 
-function element(){return {hidden:false,textContent:'',children:[],dataset:{},get childElementCount(){return this.children.length;},replaceChildren(){this.children=[];this.textContent='';},append(...nodes){this.children.push(...nodes);}};}
+function element(tag){return {tag,hidden:false,textContent:'',children:[],dataset:{},get childElementCount(){return this.children.length;},replaceChildren(){this.children=[];this.textContent='';},append(...nodes){this.children.push(...nodes);}};}
 elements.set('division-note',element());
 elements.set('subdivisions',element());elements.set('subdivisions-title',element());elements.set('region-list',element());
 context.document={createElement:element};context.xinjiangAdministration=administration;
@@ -105,6 +105,13 @@ assert.match(text(elements.get('division-note')),/6th Division/);
 assert(!text(elements.get('division-note')).includes('Aral'));
 context.renderDivisionNote(regionByCode.get(650000));
 assert.match(text(elements.get('division-note')),/12 of 13/);
+const details=elements.get('division-note').children[0];
+assert.equal(details.tag,'details');assert(!details.open);
+assert.equal(details.children[0].tag,'summary');
+assert.match(text(details),/Caohu/);
+details.open=true;
+context.renderDivisionNote(regionByCode.get(650000));
+assert(!elements.get('division-note').children[0].open,'Reselecting Xinjiang collapses its notes');
 context.renderChildren(650000);
 assert.equal(elements.get('region-list').children.filter(el=>el.type==='button').length,27);
 assert.match(text(elements.get('region-list')),/Prefecture-level areas \(14\)/);

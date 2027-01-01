@@ -27,7 +27,10 @@ function heights() {
   const safeBottom = aside ? parseFloat(getComputedStyle(aside).paddingBottom) || 0 : 0;
   const quiz = quizPeek(aside);
   aside?.toggleAttribute('data-quiz-peek', quiz > 0);
-  const peek = Math.round((handle?.offsetHeight || 26) + (quiz || (tools?.offsetHeight ?? 120) + 14) + safeBottom);
+  const start = root.dataset.atlas === 'start';
+  const peek = start ? Math.round(Math.max(160, Math.min(340, screenHeight() * .35))) :
+    Math.round((handle?.offsetHeight || 26) + (quiz || (tools?.offsetHeight ?? 120) + 14) + safeBottom);
+  if (start) root.style.setProperty('--start-peek', peek + 'px');
   // An open keyboard takes the bottom of the screen; the sheet sits on top of it.
   // A quiz hides the header; its close button then marks the top of the free space.
   const header = document.querySelector('.site-header'), top = header?.getClientRects().length ? header : document.querySelector('.map-top');
@@ -160,13 +163,13 @@ function cancelSearch() {
 // moving a scrolled result out from under the tap before it is selected.
 document.addEventListener('mousedown', event => {
   if (event.button === 0 && search && document.activeElement === search.input &&
-      event.target.closest?.('.sidebar[data-searching] :is(.search-result,.search-cancel)')) {
+      event.target.closest?.('.sidebar[data-searching] :is(.search-result,.search-cancel,.country-option)')) {
     event.preventDefault();
   }
 });
 document.addEventListener('focusin', event => {
   const input = event.target;
-  if (!query.matches || !input.matches?.('aside.sidebar .sidebar-tools .search-wrap input')) return;
+  if (!query.matches || !input.matches?.('aside.sidebar .sidebar-tools .search-wrap input, .startup-sidebar #country-search')) return;
   if (search?.input !== input) {
     endSearch(true);
     const aside = input.closest('aside'), cancel = document.createElement('button');

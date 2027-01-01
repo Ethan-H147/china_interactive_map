@@ -40,7 +40,7 @@
     const items=document.createElement('div');items.className='country-group-options';items.setAttribute('role','presentation');
     items.append(...ids.sort((a,b)=>registry.countries[a].en.localeCompare(registry.countries[b].en,'en')).map(id=>{
     const option=document.createElement('button');option.type='button';option.setAttribute('role','menuitem');option.className='country-option';option.dataset.atlas=id;option.tabIndex=-1;
-    if(id===(registry.countries[current].parent||current))option.setAttribute('aria-current','true');
+    if(id===(registry.countries[current]?.parent||current))option.setAttribute('aria-current','true');
     const title=document.createElement('span');title.className='country-option-title';
     for(const part of window.AtlasEntry.titleParts(id)){if(!part.text)continue;const span=document.createElement('span');span.className=part.className;span.lang=part.lang;span.textContent=part.text;title.append(span);}
     const {prefix}=registry.countries[id];
@@ -51,7 +51,7 @@
    }));
   }
   function fit(){
-   if(menu.hidden)return;
+   if(menu.hidden||!window.AtlasEntry.current)return;
    const viewport=window.visualViewport;
    if(viewport)menu.style.setProperty('--country-viewport',(viewport.height+viewport.offsetTop)+'px');
    menu.style.setProperty('--country-menu-top',(toggle.closest('.site-header').getBoundingClientRect().top+menu.offsetTop)+'px');
@@ -67,11 +67,12 @@
    document.addEventListener('pointerdown',outside,true);
   }
   function close(focus=false){
-   if(menu.hidden)return;menu.hidden=true;toggle.setAttribute('aria-expanded','false');
+   if(menu.hidden||!window.AtlasEntry.current)return;menu.hidden=true;toggle.setAttribute('aria-expanded','false');
    document.removeEventListener('pointerdown',outside,true);if(focus)toggle.focus();
   }
   function outside(event){if(!menu.contains(event.target)&&!toggle.contains(event.target))close();}
   function choose(id){
+   if(!window.AtlasEntry.current){window.AtlasEntry.remember(id);return;}
    close(true);
    if(id!==window.AtlasEntry.current)location.hash='#'+id;
   }
@@ -83,7 +84,7 @@
    const move=to=>{event.preventDefault();if(list.length)list[(to+list.length)%list.length].focus();};
    if(event.key==='Escape'){
     event.preventDefault();event.stopPropagation();
-    if(search.value){search.value='';filter();search.focus();}else close(true);
+    if(search.value){search.value='';filter();search.focus();}else if(!window.AtlasEntry.current)event.target.blur();else close(true);
    }else if(event.key==='Tab'){
     if(index>=0&&event.shiftKey){event.preventDefault();search.focus();}
     else if(event.target===search&&!event.shiftKey&&list.length)move(0);
@@ -107,6 +108,18 @@
   });
   // A country opened another way (a map click, a link) closes the menu.
   window.addEventListener('hashchange',()=>close());
+  // Dock the same searchable directory until the first country replaces #start.
+  if(!window.AtlasEntry.current){
+   const sidebar=document.querySelector('.startup-sidebar'),heading=document.createElement('h2');
+   heading.textContent='Choose a country';
+   const anchor=menu.nextElementSibling;
+   sidebar.removeAttribute('aria-hidden');sidebar.append(heading,menu);
+   toggle.disabled=true;menu.setAttribute('role','region');render();menu.hidden=false;
+   window.AtlasEntry.firstCountry.then(()=>{
+    close();menu.setAttribute('role','dialog');anchor.before(menu);heading.remove();
+    sidebar.setAttribute('aria-hidden','true');toggle.disabled=false;
+   });
+  }
  }
  window.AtlasCountryMenu={mount};
 })();

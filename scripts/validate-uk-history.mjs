@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {decodeData} from '../dist/geo-pack.mjs';
+import {decodeData, decodeGeo, encodeGeo} from '../dist/geo-pack.mjs';
 import {packShapes, shapeAtLocation} from '../dist/historic-borders.mjs';
 import {polygonParts} from '../dist/polygon-parts.mjs';
 import {ukHistory} from '../dist/uk-history.mjs';
@@ -18,7 +18,10 @@ const hostFaces = data.faces.features.filter(f => f.properties.hostId);
 assert.equal(hostFaces.filter(f => f.properties.hostId.startsWith('GB-R-')).length, 12);
 assert(hostFaces.some(f => f.properties.hostId === 'GB-O-BM'));
 for (const {geometry, properties: {hostId}} of hostFaces) {
-  assert.deepEqual(geometry, modernLand.get(hostId), hostId + ' uses the modern vertices and rings');
+  // Modern tidal cuts can have eight decimals. The history pack stores
+  // 1e-7 degrees. Compare every vertex in order at the stored precision.
+  const expected = decodeGeo(encodeGeo(modernLand.get(hostId)));
+  assert.deepEqual(geometry, expected, hostId + ' uses the modern vertices and rings');
 }
 const modernHongKong = await decodeData(fs.readFileSync('dist/data/china-mobile/provinces.bin'));
 const hongKongShape = modernHongKong.features.find(f => String(f.properties.adcode) === '810000');
@@ -37,7 +40,12 @@ const at = (year, [lng, lat]) => {
 const check = (year, point, expected) => assert.equal(at(year, point)?.name, expected, year + ' at ' + point);
 
 assert.deepEqual(Object.keys(data.years).map(Number), years);
-for (const year of years) assert.equal(data.years[year].date, year + '-12-31');
+for (const year of years) {
+  assert.equal(data.years[year].date, year + '-12-31');
+  // Relocations and separate occupations can reuse an ID, simultaneous sites cannot.
+  const posts = ukHistory.posts.filter(p => p.from <= year && year < p.until);
+  assert.equal(new Set(posts.map(p => p.id)).size, posts.length, 'Duplicate outpost in ' + year);
+}
 assert.equal(data.years[1708].config, data.years[1709].config);
 assert.equal(data.years[2024].config, data.years[2025].config);
 assert.deepEqual(config(1921).borders, []);

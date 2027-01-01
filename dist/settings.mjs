@@ -27,7 +27,18 @@ function apply(){
 }
 let syncState='guest';
 export function setSettingsSyncState(value){syncState=value;globalThis.dispatchEvent?.(new Event('atlas-settings-sync'));}
-function savedLabel(){return syncState==='synced'?'Synced with your account':syncState==='loading'?'Syncing with your account…':syncState==='saving'?'Saving to your account…':syncState==='offline'?(storageAvailable?'Saved on this device · sync pending':'Sync pending · keep this tab open'):storageAvailable?'Saved on this device':'Applies to this tab';}
+export function renderSyncStatus(node,state,message=''){
+ const busy=state==='loading'||state==='saving';
+ node.dataset.state=state;
+ node.setAttribute('aria-busy',String(busy));
+ if(busy)node.setAttribute('aria-label','Syncing');else node.removeAttribute('aria-label');
+ if(node.textContent!==message)node.textContent=message;
+}
+function savedLabel(){
+ if(syncState==='offline')return storageAvailable?'Saved locally, sync pending':'Sync pending. Keep this tab open.';
+ if(syncState==='guest')return storageAvailable?'Saved on this device':'Applies to this tab';
+ return '';
+}
 export function setSettings(value,{source='local'}={}){settings=validateSettings({...settings,...value});try{localStorage.setItem(storageKey,JSON.stringify(settings));storageAvailable=true;}catch{storageAvailable=false;}apply();globalThis.dispatchEvent?.(new CustomEvent('atlas-settings-change',{detail:{source}}));}
 apply();globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener('change',apply);
 globalThis.addEventListener?.('storage',event=>{if(event.key!==storageKey)return;try{settings=validateSettings(JSON.parse(event.newValue));}catch{settings={...defaults};}apply();globalThis.dispatchEvent(new CustomEvent('atlas-settings-change',{detail:{source:'storage'}}));});
@@ -51,11 +62,11 @@ export function mountSettings({refreshLabels,refreshStyling=()=>{},setProjection
  <label class="settings-field" for="settings-motion">Motion<select id="settings-motion" data-setting="motion"><option value="system">Use device setting</option><option value="reduce">Reduce motion</option></select></label></fieldset>
  <fieldset data-developer-setting hidden><legend>Quiz collection</legend>
  <label class="settings-row" for="settings-reveal-collectibles"><span><strong>Reveal collectibles</strong><small>Show every medal and trinket without unlocking them</small></span><input id="settings-reveal-collectibles" type="checkbox" role="switch"></label></fieldset></div>
- <footer class="settings-footer"><span role="status" aria-live="polite">Saved on this device</span><button id="settings-reset" type="button">Reset settings</button></footer>`;
+ <footer class="settings-footer"><span class="sync-status" role="status" aria-live="polite">Saved on this device</span><button id="settings-reset" type="button">Reset settings</button></footer>`;
  document.body.append(dialog);
  const fields=[...dialog.querySelectorAll('[data-setting]')],projection=dialog.querySelector('#settings-projection'),reveal=dialog.querySelector('#settings-reveal-collectibles');
  reveal.addEventListener('change',()=>setCollectiblesRevealed(reveal.checked));
- function sync(){for(const row of dialog.querySelectorAll('[data-developer-setting]'))row.hidden=!globalThis.AtlasDev?.enabled;reveal.checked=collectiblesRevealed();dialog.querySelector(".settings-footer span").textContent=savedLabel();const value=getSettings();for(const input of fields){const key=input.dataset.setting;if(input.type==='checkbox')input.checked=value[key];else if(input.value!==String(value[key]))input.value=value[key];}dialog.querySelector('#settings-heading-size-value').textContent=value.placeHeadingSize+' px';dialog.querySelector('#settings-heading-size').setAttribute('aria-valuetext',value.placeHeadingSize+' pixels');projection.disabled=document.getElementById("globe-view").disabled;const next=getProjection();if(projection.value!==next)projection.value=next;}
+ function sync(){for(const row of dialog.querySelectorAll('[data-developer-setting]'))row.hidden=!globalThis.AtlasDev?.enabled;reveal.checked=collectiblesRevealed();renderSyncStatus(dialog.querySelector('.settings-footer span'),syncState,savedLabel());const value=getSettings();for(const input of fields){const key=input.dataset.setting;if(input.type==='checkbox')input.checked=value[key];else if(input.value!==String(value[key]))input.value=value[key];}dialog.querySelector('#settings-heading-size-value').textContent=value.placeHeadingSize+' px';dialog.querySelector('#settings-heading-size').setAttribute('aria-valuetext',value.placeHeadingSize+' pixels');projection.disabled=document.getElementById("globe-view").disabled;const next=getProjection();if(projection.value!==next)projection.value=next;}
  for(const field of fields)field.addEventListener(field.type==='range'?'input':'change',()=>setSettings({[field.dataset.setting]:field.type==='checkbox'?field.checked:field.type==='range'?Number(field.value):field.value}));
 
  trigger.onclick=()=>{if(dialog.open)return;if(!document.getElementById('country-menu').hidden)document.getElementById('country-switch').click();sync();(document.fullscreenElement||document.body).append(dialog);dialog.showModal();trigger.setAttribute('aria-expanded','true');};

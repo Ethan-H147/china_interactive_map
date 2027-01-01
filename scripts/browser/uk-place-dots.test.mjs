@@ -14,6 +14,16 @@ export default [1280,390].map(width=>({name:'UK place dots, scoped populations a
  const marker=await p.evaluate('(()=>{const e=document.querySelector(\'.settlement-label[data-atlas-place="'+cambridge+'"]\'),b=e.getBoundingClientRect(),c=map.getCanvas().getBoundingClientRect(),q=map.project('+JSON.stringify(center)+');return {text:e.textContent,dx:b.left+b.width/2-c.left-q.x,dy:b.top-c.top-q.y,count:[...document.querySelectorAll(".settlement-label")].filter(el=>el.textContent==="Cambridge").length,point:[q.x+c.left,q.y+c.top]}})()');
  assert.equal(marker.text,'Cambridge');assert.equal(marker.count,1);assert(Math.abs(marker.dx)<=1&&Math.abs(marker.dy-4)<=1,'Label centered 4 px below the dot: '+JSON.stringify(marker));
  if(width===1280){
+  const hover='map.getFeatureState({source:"united-kingdom-settlements",id:"'+cambridge+'"}).hover';
+  await p.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:marker.point[0],y:marker.point[1]});
+  await p.waitFor(hover,{label:'Cambridge dot highlights'});
+  await p.evaluate('AtlasSettings.setSettings({hoverHighlight:false})');
+  await p.waitFor('!'+hover);
+  await p.evaluate('AtlasSettings.setSettings({hoverHighlight:true})');
+  await p.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:marker.point[0]+1,y:marker.point[1]});
+  await p.waitFor(hover);
+  await p.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:marker.point[0]+60,y:marker.point[1]-35});
+  await p.waitFor('!'+hover,{label:'Town highlight clears on exit'});
   await p.tap(marker.point);await p.settle();assert.equal(await p.evaluate('currentAtlas().getSelection()'),cambridge);
   await p.screenshot('uk-city-cambridge');
   await p.evaluate('currentAtlas().deselect()');await p.settle();
